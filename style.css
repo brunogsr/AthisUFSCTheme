@@ -1,7 +1,7 @@
 /*
 Theme Name: ATHIS UFSC
 Description: Tema da plataforma ATHIS UFSC
-Version: 0.8
+Version: 0.9
 Text Domain: athis-ufsc
 */
 
@@ -46,7 +46,7 @@ Text Domain: athis-ufsc
 	--ink: #0B1F3A;
 	--ink-soft: #14305A;
 	--ink-deep: #071428;
-	--paper: #FBF7EE;          /* ÚNICO fundo neutro da página */
+	--paper: #FFF9E4;          /* ÚNICO fundo neutro da página */
 	--white: #FFFFFF;
 	--text: #1F2A40;
 	--text-lt: #4A5568;
