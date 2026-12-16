@@ -85,7 +85,19 @@ function athis_form_tela() {
 	$tipo  = isset( $tipos[ $tipo ] ) ? $tipo : '';
 	$feito = isset( $_GET['feito'] ) ? absint( $_GET['feito'] ) : 0;
 	$msg   = isset( $_GET['msg'] ) ? sanitize_key( wp_unslash( $_GET['msg'] ) ) : '';
+	$salvo = isset( $_GET['salvo'] ) ? absint( $_GET['salvo'] ) : 0;
 	$base  = admin_url( 'admin.php?page=athis-novo' );
+
+	// Edição: o mesmo formulário, já preenchido
+	$editando = null;
+	$editar   = isset( $_GET['editar'] ) ? absint( $_GET['editar'] ) : 0;
+	if ( $editar ) {
+		$alvo = get_post( $editar );
+		if ( $alvo && isset( $tipos[ $alvo->post_type ] ) && in_array( $alvo->post_status, array( 'publish', 'pending', 'draft', 'private' ), true ) && current_user_can( 'edit_post', $editar ) ) {
+			$editando = $alvo;
+			$tipo     = $alvo->post_type;
+		}
+	}
 
 	athis_form_estilo();
 	echo '<div class="wrap athis-f">';
@@ -94,16 +106,21 @@ function athis_form_tela() {
 	$intro = athis_texto( 'form_intro' );
 	echo '<div class="athis-f-intro">' . nl2br( esc_html( $intro ) ) . '</div>';
 
-	// Passos
-	$passo = $feito ? 3 : ( $tipo ? 2 : 1 );
-	echo '<ol class="athis-f-passos">';
-	foreach ( array( 1 => 'Escolha o que cadastrar', 2 => 'Preencha', 3 => 'Pronto' ) as $n => $rotulo ) {
-		printf( '<li class="%s"><span>%d</span> %s</li>', $n === $passo ? 'is-ativo' : ( $n < $passo ? 'is-feito' : '' ), $n, esc_html( $rotulo ) );
+	// Passos (na edição não há passos: a pessoa já escolheu o que editar)
+	if ( ! $editando ) {
+		$passo = $feito ? 3 : ( $tipo ? 2 : 1 );
+		echo '<ol class="athis-f-passos">';
+		foreach ( array( 1 => 'Escolha o que cadastrar', 2 => 'Preencha', 3 => 'Pronto' ) as $n => $rotulo ) {
+			printf( '<li class="%s"><span>%d</span> %s</li>', $n === $passo ? 'is-ativo' : ( $n < $passo ? 'is-feito' : '' ), $n, esc_html( $rotulo ) );
+		}
+		echo '</ol>';
 	}
-	echo '</ol>';
 
 	if ( 'publicado' === $msg ) {
 		echo '<div class="athis-f-aviso ok">Conteúdo publicado. Já aparece no site.</div>';
+	} elseif ( $salvo && get_post( $salvo ) ) {
+		$ps = get_post( $salvo );
+		echo '<div class="athis-f-aviso ok">Alterações salvas em "' . esc_html( $ps->post_title ) . '".' . ( 'publish' === $ps->post_status ? ' <a href="' . esc_url( get_permalink( $ps ) ) . '" target="_blank" rel="noopener">Ver no site</a>' : ' Ainda aguarda revisão para ir ao site.' ) . '</div>';
 	} elseif ( 'removido' === $msg ) {
 		echo '<div class="athis-f-aviso ok">Conteúdo removido do site. Ele foi para a lixeira e pode ser restaurado por um administrador.</div>';
 	}
@@ -114,10 +131,10 @@ function athis_form_tela() {
 		echo '<div class="athis-f-aviso erro">' . esc_html( $erro ) . '</div>';
 	}
 
-	if ( $feito && get_post( $feito ) ) {
+	if ( $feito && get_post( $feito ) && ! $editando ) {
 		athis_form_sucesso( $feito );
 	} elseif ( $tipo ) {
-		athis_form_formulario( $tipo );
+		athis_form_formulario( $tipo, $editando );
 	} else {
 		echo '<h2 class="athis-f-h2">O que você quer cadastrar?</h2><div class="athis-f-tipos">';
 		foreach ( $tipos as $chave => $t ) {
@@ -155,31 +172,53 @@ function athis_form_sucesso( $id ) {
 }
 
 /* Passo 2: formulário do tipo escolhido */
-function athis_form_formulario( $tipo ) {
+function athis_form_formulario( $tipo, $editando = null ) {
 	$tipos     = athis_form_tipos();
 	$t         = $tipos[ $tipo ];
 	$campos    = athis_campos();
 	$perguntas = athis_form_perguntas();
 	$base      = admin_url( 'admin.php?page=athis-novo' );
 
-	echo '<p><a href="' . esc_url( $base ) . '">← Escolher outro tipo</a></p>';
+	echo '<p><a href="' . esc_url( $base ) . '">' . ( $editando ? '← Voltar à lista' : '← Escolher outro tipo' ) . '</a></p>';
+
+	// Valores atuais (edição) e foto atual
+	$meta_atual = function ( $chave ) use ( $editando ) {
+		return $editando ? (string) athis_meta( $editando->ID, $chave ) : '';
+	};
+	$foto_atual = ( $editando && $t['foto'] ) ? athis_imagem_url( $editando->ID, 'large' ) : '';
+	$texto_atual = '';
+	$formatado   = false;
+	if ( $editando && $t['texto'] ) {
+		$texto_atual = trim( wp_strip_all_tags( str_ireplace( array( '</p>', '<br>', '<br />', '<br/>' ), "\n", $editando->post_content ) ) );
+		$texto_atual = trim( preg_replace( '/\R{3,}/', "\n\n", $texto_atual ) );
+		$formatado   = (bool) preg_match( '/<(h[1-6]|ul|ol|li|img|blockquote|figure|table)\b/i', $editando->post_content );
+	}
 	echo '<div class="athis-f-colunas">';
 	echo '<form class="athis-f-form" method="post" action="' . esc_url( admin_url( 'admin-post.php' ) ) . '" enctype="multipart/form-data">';
 	echo '<input type="hidden" name="action" value="athis_novo_conteudo">';
-	echo '<input type="hidden" name="athis_tipo" value="' . esc_attr( $tipo ) . '">';
+	echo '<input type="hidden" name="athis_form_tipo" value="' . esc_attr( $tipo ) . '">';
+	if ( $editando ) {
+		echo '<input type="hidden" name="athis_id" value="' . (int) $editando->ID . '">';
+	}
 	wp_nonce_field( 'athis_novo' );
 	wp_nonce_field( 'athis_salvar', 'athis_nonce' ); // usado pela validação dos campos em functions.php
 
-	echo '<h2 class="athis-f-h2">Novo ' . esc_html( mb_strtolower( $t['nome'] ) ) . '</h2>';
+	echo '<h2 class="athis-f-h2">' . ( $editando ? 'Editar ' : 'Novo ' ) . esc_html( mb_strtolower( $t['nome'] ) ) . '</h2>';
+	if ( $editando ) {
+		echo '<div class="athis-f-aviso ' . ( 'publish' === $editando->post_status ? 'ok' : 'erro' ) . '" style="margin-bottom:18px">' . ( 'publish' === $editando->post_status ? 'Este conteúdo já está no site. As mudanças aparecem assim que você salvar.' : 'Este conteúdo ainda não está no site (aguarda revisão).' ) . '</div>';
+		if ( $formatado ) {
+			echo '<div class="athis-f-aviso erro" style="margin-bottom:18px">Este texto tem formatação especial (títulos, listas ou imagens) feita no editor do WordPress. Ao salvar por aqui, ela será simplificada em parágrafos.</div>';
+		}
+	}
 
 	// Título
 	athis_form_campo_inicio( 'athis_titulo', $t['titulo'][0], $t['titulo'][1], true );
-	echo '<input type="text" id="athis_titulo" name="athis_titulo" maxlength="80" data-max="80" data-prev="titulo" required>';
+	echo '<input type="text" id="athis_titulo" name="athis_titulo" maxlength="80" data-max="80" data-prev="titulo" required value="' . esc_attr( $editando ? $editando->post_title : '' ) . '">';
 	athis_form_campo_fim();
 
 	// Resumo
 	athis_form_campo_inicio( 'athis_resumo', 'Escreva um resumo curto', 'Aparece no card do site. Uma ou duas frases bastam.', true );
-	echo '<textarea id="athis_resumo" name="athis_resumo" rows="3" maxlength="220" data-max="220" data-prev="resumo" required></textarea>';
+	echo '<textarea id="athis_resumo" name="athis_resumo" rows="3" maxlength="220" data-max="220" data-prev="resumo" required>' . esc_textarea( $editando ? $editando->post_excerpt : '' ) . '</textarea>';
 	athis_form_campo_fim();
 
 	// Campos próprios do tipo
@@ -187,39 +226,44 @@ function athis_form_formulario( $tipo ) {
 		$perg  = $perguntas[ $chave ] ?? array( $c['label'], $c['help'] ?? '' );
 		$nome  = 'athis_' . $chave;
 		$obrig = in_array( $chave, array( 'territorio_id', 'status', 'tipo' ), true );
+		$atual = $meta_atual( $chave );
 		athis_form_campo_inicio( $nome, $perg[0], $perg[1], $obrig );
 
 		switch ( $c['type'] ) {
 			case 'select':
 				echo '<select id="' . esc_attr( $nome ) . '" name="' . esc_attr( $nome ) . '"' . ( 'status' === $chave ? ' data-prev="status"' : '' ) . '>';
 				foreach ( $c['options'] as $val => $rotulo ) {
-					printf( '<option value="%s">%s</option>', esc_attr( $val ), esc_html( $rotulo ) );
+					printf( '<option value="%s"%s>%s</option>', esc_attr( $val ), selected( $atual, (string) $val, false ), esc_html( $rotulo ) );
 				}
 				echo '</select>';
 				break;
 			case 'territorio':
 				echo '<select id="' . esc_attr( $nome ) . '" name="' . esc_attr( $nome ) . '" required><option value="">— escolha na lista —</option>';
 				foreach ( athis_lista_territorios() as $tr ) {
-					printf( '<option value="%d">%s</option>', $tr->ID, esc_html( $tr->post_title ) );
+					printf( '<option value="%d"%s>%s</option>', $tr->ID, selected( (int) $atual, $tr->ID, false ), esc_html( $tr->post_title ) );
 				}
 				echo '</select>';
 				break;
 			case 'projeto':
 				echo '<select id="' . esc_attr( $nome ) . '" name="' . esc_attr( $nome ) . '"><option value="">— nenhum —</option>';
 				foreach ( athis_lista_projetos() as $pj ) {
-					printf( '<option value="%d">%s</option>', $pj->ID, esc_html( $pj->post_title ) );
+					printf( '<option value="%d"%s>%s</option>', $pj->ID, selected( (int) $atual, $pj->ID, false ), esc_html( $pj->post_title ) );
 				}
 				echo '</select>';
 				break;
 			case 'number':
-				printf( '<input type="number" id="%1$s" name="%1$s" min="%2$d" max="%3$d" style="width:8rem">', esc_attr( $nome ), (int) $c['min'], (int) $c['max'] );
+				printf( '<input type="number" id="%1$s" name="%1$s" min="%2$d" max="%3$d" value="%4$s" style="width:8rem">', esc_attr( $nome ), (int) $c['min'], (int) $c['max'], esc_attr( $atual ) );
 				break;
 			case 'pdf':
+				$pdf_id = absint( $atual );
+				if ( $editando && $pdf_id && 'application/pdf' === get_post_mime_type( $pdf_id ) ) {
+					echo '<p class="athis-f-dica"><strong>PDF atual:</strong> ' . esc_html( wp_basename( get_attached_file( $pdf_id ) ) ) . ' &nbsp; <label><input type="checkbox" name="athis_pdf_remover" value="1"> Remover o PDF atual</label></p>';
+				}
 				echo '<input type="file" id="athis_pdf" name="athis_pdf" accept="application/pdf">';
 				echo '<p class="athis-f-dica">Só PDF, até ' . (int) ATHIS_LIMITE_PDF_MB . ' MB. Sem arquivo, o card mostra "PDF indisponível".</p>';
 				break;
 			default:
-				printf( '<input type="text" id="%1$s" name="%1$s" maxlength="%2$d" data-max="%2$d">', esc_attr( $nome ), (int) ( $c['maxlength'] ?? 80 ) );
+				printf( '<input type="text" id="%1$s" name="%1$s" maxlength="%2$d" data-max="%2$d" value="%3$s">', esc_attr( $nome ), (int) ( $c['maxlength'] ?? 80 ), esc_attr( $atual ) );
 		}
 		athis_form_campo_fim();
 	}
@@ -227,6 +271,9 @@ function athis_form_formulario( $tipo ) {
 	// Foto
 	if ( $t['foto'] ) {
 		athis_form_campo_inicio( 'athis_foto', 'Foto de capa (opcional)', 'JPG, PNG ou WebP, até ' . ATHIS_FORM_FOTO_MB . ' MB. Foto na horizontal fica melhor.', false );
+		if ( $foto_atual ) {
+			echo '<div class="athis-f-fotoatual"><img src="' . esc_url( $foto_atual ) . '" alt="" width="160"><label><input type="checkbox" name="athis_foto_remover" id="athis_foto_remover" value="1" data-foto="' . esc_url( $foto_atual ) . '"> Remover a foto atual</label><span class="athis-f-dica">Foto atual. Para trocar, escolha outro arquivo abaixo.</span></div>';
+		}
 		echo '<input type="file" id="athis_foto" name="athis_foto" accept="image/jpeg,image/png,image/webp"> ';
 		echo '<button type="button" class="button" id="athis-foto-remover" hidden>Remover foto</button>';
 		athis_form_campo_fim();
@@ -235,35 +282,38 @@ function athis_form_formulario( $tipo ) {
 	// Texto completo
 	if ( $t['texto'] ) {
 		athis_form_campo_inicio( 'athis_texto_completo', 'Texto completo (opcional)', 'Aparece na página própria. Aperte Enter para começar um novo parágrafo. O primeiro parágrafo aparece em destaque (maior) e os demais em colunas.', false );
-		echo '<textarea id="athis_texto_completo" name="athis_texto_completo" rows="6"></textarea>';
+		echo '<textarea id="athis_texto_completo" name="athis_texto_completo" rows="6">' . esc_textarea( $texto_atual ) . '</textarea>';
 		athis_form_campo_fim();
 	}
 
 	// Publicação
 	echo '<div class="athis-f-envio">';
-	if ( current_user_can( 'publish_posts' ) ) {
-		echo '<label class="athis-f-check"><input type="checkbox" name="athis_publicar" value="1"> Publicar agora (se desmarcado, fica aguardando revisão)</label>';
+	if ( $editando && 'publish' === $editando->post_status ) {
+		echo '<p class="athis-f-dica">Como já está no site, as alterações aparecem assim que você salvar.</p>';
+	} elseif ( current_user_can( 'publish_posts' ) ) {
+		echo '<label class="athis-f-check"><input type="checkbox" name="athis_publicar" value="1"> ' . ( $editando ? 'Publicar ao salvar' : 'Publicar agora' ) . ' (se desmarcado, fica aguardando revisão)</label>';
 	} else {
 		echo '<p class="athis-f-dica">Ao enviar, o conteúdo fica aguardando revisão da coordenação. Ele só aparece no site depois de publicado.</p>';
 	}
-	echo '<button type="submit" class="button button-primary button-hero">Enviar</button>';
+	echo '<button type="submit" class="button button-primary button-hero">' . ( $editando ? 'Salvar alterações' : 'Enviar' ) . '</button>';
 	echo '</div>';
 	echo '</form>';
 
 	// Prévia ao vivo
 	printf(
-		'<aside class="athis-f-previa" aria-label="Prévia do card" style="--c:%s"><h3>Prévia do card</h3><div class="athis-f-card"><div class="athis-f-card-img" id="prev-img"></div><div class="athis-f-card-corpo"><span class="athis-f-chip" id="prev-status">%s</span><strong id="prev-titulo">Título do conteúdo</strong><p id="prev-resumo">O resumo aparece aqui conforme você escreve.</p>%s</div></div><p class="athis-f-dica">Aproximação do card na home.</p>%s</aside>',
+		'<aside class="athis-f-previa" aria-label="Prévia do card" style="--c:%s"><h3>Prévia do card</h3><div class="athis-f-card"><div class="athis-f-card-img" id="prev-img"%s></div><div class="athis-f-card-corpo"><span class="athis-f-chip" id="prev-status">%s</span><strong id="prev-titulo">Título do conteúdo</strong><p id="prev-resumo">O resumo aparece aqui conforme você escreve.</p>%s</div></div><p class="athis-f-dica">Aproximação do card na home.</p>%s</aside>',
 		esc_attr( $t['cor'] ),
+		$foto_atual ? ' style="background-image:url(' . esc_url( $foto_atual ) . ')"' : '',
 		esc_html( $t['nome'] ),
 		'acervo' === $tipo ? '' : '<span class="athis-f-card-link" id="prev-link" data-padrao="' . ( 'projeto' === $tipo ? 'Ver projeto' : 'Explorar território' ) . '">' . ( 'projeto' === $tipo ? 'Ver projeto' : 'Explorar território' ) . ' →</span>',
-		'acervo' === $tipo ? '' : athis_form_previa_pagina( $tipo, $t ) // phpcs:ignore WordPress.Security.EscapeOutput
+		'acervo' === $tipo ? '' : athis_form_previa_pagina( $tipo, $t, $foto_atual ) // phpcs:ignore WordPress.Security.EscapeOutput
 	);
 	echo '</div>';
 	athis_form_script();
 }
 
 /* Prévia da página inteira (miniatura que se atualiza enquanto a pessoa preenche) */
-function athis_form_previa_pagina( $tipo, $t ) {
+function athis_form_previa_pagina( $tipo, $t, $foto = '' ) {
 	$projeto = ( 'projeto' === $tipo );
 	ob_start();
 	?>
@@ -277,7 +327,7 @@ function athis_form_previa_pagina( $tipo, $t ) {
 	        <div class="pg-h1" id="pg-titulo">Título do conteúdo</div>
 	        <p class="pg-lead" id="pg-resumo">O resumo aparece aqui.</p>
 	      </div>
-	      <div class="pg-foto"><img id="pg-img" alt="" hidden></div>
+	      <div class="pg-foto"><img id="pg-img" alt=""<?php echo $foto ? ' src="' . esc_url( $foto ) . '"' : ' hidden'; ?>></div>
 	    </div>
 	    <div class="pg-roof"></div>
 	    <div class="pg-corpo">
@@ -320,11 +370,22 @@ add_action( 'admin_post_athis_novo_conteudo', function () {
 	check_admin_referer( 'athis_novo' );
 
 	$tipos = athis_form_tipos();
-	$tipo  = isset( $_POST['athis_tipo'] ) ? sanitize_key( wp_unslash( $_POST['athis_tipo'] ) ) : '';
+	$tipo  = isset( $_POST['athis_form_tipo'] ) ? sanitize_key( wp_unslash( $_POST['athis_form_tipo'] ) ) : '';
 	if ( ! isset( $tipos[ $tipo ] ) ) {
 		wp_die( 'Tipo inválido.', 400 );
 	}
-	$volta = add_query_arg( array( 'page' => 'athis-novo', 'tipo' => $tipo ), admin_url( 'admin.php' ) );
+	// Edição: confirma que o conteúdo existe, é do mesmo tipo e que a pessoa pode editá-lo
+	$existente = null;
+	$editar_id = absint( $_POST['athis_id'] ?? 0 );
+	if ( $editar_id ) {
+		$existente = get_post( $editar_id );
+		if ( ! $existente || $existente->post_type !== $tipo || ! current_user_can( 'edit_post', $editar_id ) ) {
+			wp_die( 'Sem permissão.', 403 );
+		}
+	}
+	$volta = $existente
+		? add_query_arg( array( 'page' => 'athis-novo', 'editar' => $editar_id ), admin_url( 'admin.php' ) )
+		: add_query_arg( array( 'page' => 'athis-novo', 'tipo' => $tipo ), admin_url( 'admin.php' ) );
 	$falha = function ( $mensagem ) use ( $volta ) {
 		set_transient( 'athis_form_erro_' . get_current_user_id(), $mensagem, 120 );
 		wp_safe_redirect( $volta );
@@ -349,6 +410,11 @@ add_action( 'admin_post_athis_novo_conteudo', function () {
 	require_once ABSPATH . 'wp-admin/includes/file.php';
 	require_once ABSPATH . 'wp-admin/includes/image.php';
 	require_once ABSPATH . 'wp-admin/includes/media.php';
+
+	// Edição de documento: mantém o PDF atual, a menos que peça para remover ou envie outro
+	if ( $existente && 'acervo' === $tipo ) {
+		$_POST['athis_arquivo_id'] = empty( $_POST['athis_pdf_remover'] ) ? athis_meta( $existente->ID, 'arquivo_id' ) : '';
+	}
 
 	// PDF do documento (antes de salvar, para o validador existente aceitar o ID)
 	if ( 'acervo' === $tipo && ! empty( $_FILES['athis_pdf']['name'] ) ) {
@@ -382,7 +448,17 @@ add_action( 'admin_post_athis_novo_conteudo', function () {
 	}
 
 	// O save_post de functions.php lê os campos athis_* e o nonce 'athis_salvar' deste mesmo envio
-	$id = wp_insert_post( wp_slash( $dados ), true );
+	if ( $existente ) {
+		// Atualiza o mesmo conteúdo. O estado só muda se estava em revisão e a pessoa escolheu publicar
+		$dados['ID'] = $existente->ID;
+		unset( $dados['post_type'] );
+		if ( 'publish' !== $status || 'publish' === $existente->post_status ) {
+			unset( $dados['post_status'] );
+		}
+		$id = wp_update_post( wp_slash( $dados ), true );
+	} else {
+		$id = wp_insert_post( wp_slash( $dados ), true );
+	}
 	if ( is_wp_error( $id ) ) {
 		$falha( 'Não foi possível salvar. Tente novamente.' );
 	}
@@ -401,7 +477,13 @@ add_action( 'admin_post_athis_novo_conteudo', function () {
 		}
 	}
 
-	wp_safe_redirect( add_query_arg( array( 'page' => 'athis-novo', 'feito' => $id ), admin_url( 'admin.php' ) ) );
+	// Edição: remover a foto atual (sem apagar o arquivo da biblioteca de mídia)
+	if ( $existente && $tipos[ $tipo ]['foto'] && empty( $_FILES['athis_foto']['name'] ) && ! empty( $_POST['athis_foto_remover'] ) ) {
+		delete_post_thumbnail( $id );
+		delete_post_meta( $id, '_athis_img_exemplo' );
+	}
+
+	wp_safe_redirect( add_query_arg( $existente ? array( 'page' => 'athis-novo', 'salvo' => $id ) : array( 'page' => 'athis-novo', 'feito' => $id ), admin_url( 'admin.php' ) ) );
 	exit;
 } );
 
@@ -411,11 +493,11 @@ function athis_form_lista() {
 	$itens = get_posts( array(
 		'post_type'      => array_keys( $tipos ),
 		'post_status'    => array( 'publish', 'pending', 'draft' ),
-		'posts_per_page' => 12,
+		'posts_per_page' => 50,
 		'orderby'        => 'date',
 		'order'          => 'DESC',
 	) );
-	echo '<h2 class="athis-f-h2" style="margin-top:2.5rem">Últimos conteúdos</h2>';
+	echo '<h2 class="athis-f-h2" style="margin-top:2.5rem">Conteúdos cadastrados</h2>';
 	if ( ! $itens ) {
 		echo '<p class="athis-f-dica">Nada cadastrado ainda.</p>';
 		return;
@@ -426,6 +508,9 @@ function athis_form_lista() {
 		echo '<tr><td><strong>' . esc_html( $p->post_title ) . '</strong></td>';
 		echo '<td>' . esc_html( $tipos[ $p->post_type ]['nome'] ) . '</td>';
 		echo '<td><span class="athis-f-estado ' . esc_attr( $p->post_status ) . '">' . esc_html( $estados[ $p->post_status ] ?? $p->post_status ) . '</span></td><td>';
+		if ( current_user_can( 'edit_post', $p->ID ) ) {
+			printf( '<a class="button button-small" href="%s">Editar</a> ', esc_url( add_query_arg( array( 'page' => 'athis-novo', 'editar' => $p->ID ), admin_url( 'admin.php' ) ) ) );
+		}
 		if ( 'publish' === $p->post_status ) {
 			echo '<a href="' . esc_url( get_permalink( $p ) ) . '" target="_blank" rel="noopener">Ver no site</a> ';
 		} else {
@@ -491,6 +576,8 @@ function athis_form_estilo() {
 		.athis-f-colunas { display: grid; grid-template-columns: minmax(0, 1fr) 440px; gap: 28px; align-items: start; }
 		.athis-f-previa { max-height: calc(100vh - 70px); overflow-y: auto; }
 		.athis-f-previa-h { margin: 18px 0 10px !important; }
+		.athis-f-fotoatual { display: flex; gap: 14px; align-items: flex-end; flex-wrap: wrap; margin-bottom: 12px; }
+		.athis-f-fotoatual img { height: auto; border-radius: 4px; }
 		.athis-f-frame { position: relative; overflow: hidden; border: 1px solid #c3c8cf; border-radius: 6px; background: #FFF9E4; margin-bottom: 8px; }
 		.athis-f-frame.is-grande { position: fixed; z-index: 100000; left: 50%; top: 5vh; transform: translateX(-50%); width: min(94vw, 1000px); max-height: 90vh; overflow: auto; box-shadow: 0 0 0 100vmax rgba(0,0,0,.65); }
 		.pg { width: 1000px; transform-origin: 0 0; font-family: Inter, -apple-system, Segoe UI, sans-serif; color: #0B1F3A; background: #FFF9E4; }
@@ -571,7 +658,7 @@ function athis_form_script() {
 			var atualiza = function () { el.textContent = campo.value.trim() || padrao[k]; };
 			campo.addEventListener('input', atualiza);
 			campo.addEventListener('change', atualiza);
-			if (k === 'status') { atualiza(); }
+			atualiza();
 		});
 		var foto = document.getElementById('athis_foto');
 		if (foto) {
@@ -652,9 +739,24 @@ function athis_form_script() {
 				if (img.src) { URL.revokeObjectURL(img.src); }
 				img.removeAttribute('src');
 				img.hidden = true;
-				$('prev-img').style.backgroundImage = '';
+				var atual = $('athis_foto_remover');
+				if (atual && !atual.checked) { // volta a mostrar a foto que já estava salva
+					img.src = atual.dataset.foto; img.hidden = false;
+					$('prev-img').style.backgroundImage = 'url(' + atual.dataset.foto + ')';
+				} else {
+					$('prev-img').style.backgroundImage = '';
+				}
 				escala();
 			});
+			var chk = $('athis_foto_remover');
+			if (chk) {
+				chk.addEventListener('change', function () {
+					var imgPg = $('pg-img');
+					if (chk.checked) { imgPg.hidden = true; $('prev-img').style.backgroundImage = ''; }
+					else { imgPg.src = chk.dataset.foto; imgPg.hidden = false; $('prev-img').style.backgroundImage = 'url(' + chk.dataset.foto + ')'; }
+					escala();
+				});
+			}
 		}
 		var ampliar = $('pg-ampliar');
 		var alterna = function (abrir) { frame.classList.toggle('is-grande', abrir); ampliar.textContent = abrir ? 'Fechar (Esc)' : 'Ver em tamanho maior'; escala(); };
@@ -665,6 +767,7 @@ function athis_form_script() {
 		if (campoLink && prevLink) {
 			var atLink = function () { prevLink.textContent = (campoLink.value.trim() || prevLink.dataset.padrao) + ' →'; };
 			campoLink.addEventListener('input', atLink);
+			atLink();
 		}
 		window.addEventListener('resize', escala);
 		atualiza();
