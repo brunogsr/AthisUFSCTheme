@@ -66,6 +66,9 @@ function athis_textos_campos() {
 		'insc_comunidade_titulo' => array( 'Inscrições', 'Opção verde, título', 'Indique uma comunidade', 'text' ),
 		'insc_comunidade_texto'  => array( 'Inscrições', 'Opção verde, texto', 'Conheço uma comunidade que pode integrar a rede ATHIS UFSC.', 'area' ),
 
+		// Formulário do painel
+		'form_intro'  => array( 'Formulário Novo conteúdo', 'Instrução no topo do formulário', 'Aqui você cadastra conteúdo novo do site sem precisar saber de WordPress. Escolha o que quer cadastrar, responda às perguntas e envie. Se tiver dúvida, deixe o campo opcional em branco. O conteúdo só aparece no site depois de revisado e publicado.', 'area' ),
+
 		// Rodapé
 		'rod_desc'    => array( 'Rodapé', 'Descrição ao lado do logo', 'Plataforma Institucional em Arquitetura, Urbanismo e Assessoria Técnica. Universidade Federal de Santa Catarina.', 'area' ),
 		'rod_email'   => array( 'Rodapé', 'E-mail de contato', 'athis@contato.ufsc.br', 'text' ),

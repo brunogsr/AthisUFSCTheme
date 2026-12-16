@@ -11,7 +11,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-define( 'ATHIS_VERSION', '0.9' );
+define( 'ATHIS_VERSION', '0.10' );
 define( 'ATHIS_LIMITE_PDF_MB', 50 );
 
 /* ------------------------------------------------------------------
@@ -106,7 +106,8 @@ function athis_campos() {
 				'destaque_2'  => array( 'label' => 'Destaque 2', 'type' => 'text', 'maxlength' => 30, 'help' => 'Ex.: 75 hectares' ),
 				'texto_botao' => array( 'label' => 'Texto do botão', 'type' => 'text', 'maxlength' => 50, 'help' => 'Ex.: Explorar território' ),
 				'visual'      => array( 'label' => 'Cor do território', 'type' => 'select', 'options' => array( '' => 'Automática (segue as cores do logo)', 'azul' => 'Azul', 'amarelo' => 'Amarelo', 'vermelho' => 'Vermelho', 'verde' => 'Verde' ), 'help' => 'É a cor da "casa" deste território no site (como no logo). Em "Automática", cada território novo recebe a próxima cor da sequência (azul, amarelo, vermelho, verde) e as cores não se repetem. Escolha uma cor só se quiser fixá-la.' ),
-				'titulo_texto' => array( 'label' => 'Título do texto', 'type' => 'text', 'maxlength' => 40, 'help' => 'Título acima do texto do território (ex.: Sobre o território). Deixe em branco para não mostrar título.' ),
+				'titulo_texto' => array( 'label' => 'Título do texto', 'type' => 'text', 'maxlength' => 60, 'help' => 'Título acima do texto do território (ex.: Sobre o território). Deixe em branco para não mostrar título.' ),
+				'subtitulo_texto' => array( 'label' => 'Subtítulo do texto', 'type' => 'text', 'maxlength' => 120, 'help' => 'Frase curta logo abaixo do título do texto (ex.: Palhoça, Santa Catarina). Deixe em branco para não mostrar.' ),
 			),
 		),
 		'projeto'    => array(
@@ -538,4 +539,5 @@ require_once get_template_directory() . '/inc/demo-data.php';
 
 /* Página de inscrições (links para formulários do Google) */
 require_once get_template_directory() . '/inc/textos.php';
+require_once get_template_directory() . '/inc/formulario.php';
 require_once get_template_directory() . '/inc/inscricoes.php';

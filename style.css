@@ -1,7 +1,7 @@
 /*
 Theme Name: ATHIS UFSC
 Description: Tema da plataforma ATHIS UFSC
-Version: 0.9
+Version: 0.10
 Text Domain: athis-ufsc
 */
 
@@ -346,8 +346,7 @@ a.exp-card { display: block; color: inherit; }
 .exp-status { position: absolute; top: 1rem; left: 1rem; z-index: 1; padding: 5px 0.875rem 5px 0.75rem; border-radius: 0 0.875rem 0 0.875rem; border-left: 4px solid var(--c); font-size: 0.75rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; background: var(--white); color: var(--ink); }
 
 /* Foto com o tom do território (volta à cor original ao passar o mouse) */
-.exp-img { height: 13.75rem; background-size: cover; background-position: center; background-color: var(--c-tom); background-blend-mode: multiply; position: relative; transition: background-blend-mode 0.3s ease; }
-.exp-card:hover .exp-img { background-blend-mode: normal; }
+.exp-img { height: 13.75rem; background-size: cover; background-position: center; background-color: var(--c-tom); position: relative; }   /* sem filtro de cor sobre a foto (nem ao passar o mouse) */
 .exp-img.no-img { background-image: linear-gradient(135deg, var(--c-claro), var(--c-tom)); }
 .exp-terr { position: absolute; bottom: 0.875rem; left: 1rem; z-index: 1; padding: 4px 0.75rem; border-radius: 0.875rem 0 0.875rem 0; font-size: 0.75rem; font-weight: 700; background: var(--c); color: var(--c-on); }
 .exp-content { padding: 1.5rem; }
@@ -710,3 +709,75 @@ a.insc-btn:hover { transform: translateY(-2px); box-shadow: var(--shadow-md); }
 	.insc-lista::after { width: 14rem; height: 14rem; right: -4rem; top: 2rem; }
 	.insc-grid { gap: 1.25rem; }
 }
+
+/* ==========================================================
+   Páginas de território e de projeto (v0.10)
+   Capa com foto em formato de casa, ficha de dados e texto com leitura confortável.
+   ========================================================== */
+.terr-hero { padding: 9.5rem 0 calc(var(--corte) + 3.5rem); border-bottom: 0; }
+.terr-hero::after { display: none; }
+.terr-hero-grid { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 0.85fr); gap: 3rem; align-items: center; }
+.terr-hero-txt { min-width: 0; }
+.terr-hero .terr-casa { position: static; width: clamp(9rem, 16vw, 15rem); justify-self: center; opacity: 1; }
+.terr-foto { position: relative; aspect-ratio: 4 / 3; background: var(--c); }
+.terr-foto img { display: block; width: 100%; height: 100%; object-fit: cover; }
+/* A foto segue o formato da casa do território (mesmas formas do Atlas) */
+.terr-hero.cor-azul .terr-foto     { clip-path: polygon(0 9%, 100% 0, 100% 100%, 0 100%); }
+.terr-hero.cor-vermelho .terr-foto { clip-path: polygon(50% 0, 100% 15%, 100% 100%, 0 100%, 0 15%); }
+.terr-hero.cor-amarelo .terr-foto  { clip-path: polygon(0 0, 38% 0, 38% 10%, 70% 10%, 70% 20%, 100% 20%, 100% 100%, 0 100%); }
+.terr-hero.cor-verde .terr-foto    { border-radius: 45% 45% 0 0 / 60% 60% 0 0; overflow: hidden; }
+
+.post-corpo { position: relative; z-index: 4; margin-top: calc(var(--corte) * -0.55); padding: 0 0 4.5rem; }
+.post-ficha { display: grid; grid-template-columns: repeat(auto-fit, minmax(11rem, 1fr)); gap: 1rem; margin: 0 0 3.5rem; }
+.post-ficha-item { min-width: 0; padding: 1.1rem 1.3rem 1.2rem; background: var(--white); border-left: 0.5rem solid var(--c-casa); border-radius: 0.3rem 1.4rem 0.3rem 1.4rem; box-shadow: 0 0.5rem 1.25rem -0.5rem rgba(11, 31, 58, 0.25); }
+.post-ficha dt { font-size: 0.75rem; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: var(--text-lt); }
+.post-ficha dd { margin: 0.25rem 0 0; font-family: var(--font-titulo); font-size: 1.35rem; font-weight: 700; line-height: 1.2; color: var(--ink); overflow-wrap: anywhere; }
+.post-ficha dd a { color: inherit; text-decoration: underline; text-decoration-color: var(--c-casa); text-decoration-thickness: 0.2rem; text-underline-offset: 0.25rem; }
+
+.post-texto { max-width: 46rem; margin-bottom: 3rem; }
+.post-texto .section-title { margin-bottom: 1.25rem; }
+.post-texto .entry-content { font-size: 1.1875rem; line-height: 1.8; }
+.post-texto .entry-content p { margin-bottom: 1.4rem; }
+.post-texto .entry-content > p:first-child { font-size: 1.4rem; line-height: 1.6; font-weight: 500; color: var(--ink); }
+.post-texto .entry-content h2::before, .post-texto .entry-content h3::before { content: ''; display: inline-block; width: 0.6em; height: 0.6em; margin-right: 0.5em; background: var(--c-casa); }
+.post-texto .entry-content blockquote { margin: 2rem 0; padding: 1.25rem 1.5rem; background: var(--c-claro); border-left: 0.5rem solid var(--c-casa); border-radius: 0.3rem 1.4rem 0.3rem 1.4rem; font-size: 1.2rem; color: var(--ink); }
+.post-texto .entry-content img { max-width: 100%; height: auto; margin: 1.5rem 0; }
+
+.post-nav { display: flex; flex-wrap: wrap; gap: 0.75rem; }
+.btn-ghost { background: transparent; border: 2px solid var(--ink); color: var(--ink); }
+.btn-ghost:hover { background: var(--ink); color: var(--white); }
+
+@media (max-width: 900px) {
+	.terr-hero-grid { grid-template-columns: 1fr; gap: 2rem; }
+	.terr-foto { max-width: 30rem; }
+}
+@media (max-width: 768px) {
+	.terr-hero { padding: 7rem 0 calc(var(--corte) + 2.5rem); }
+	.post-corpo { padding-bottom: 3rem; }
+	.post-ficha { grid-template-columns: 1fr 1fr; margin-bottom: 2.5rem; }
+	.post-ficha dd { font-size: 1.1rem; }
+	.post-texto .entry-content { font-size: 1.0625rem; }
+	.post-texto .entry-content > p:first-child { font-size: 1.2rem; }
+}
+
+/* Texto do post: capa -> destaque -> colunas, com a ficha de dados ao lado (v0.10) */
+.post-corpo { margin-top: 0; }
+.post-corpo > .container > .post-ficha:not(.is-lista) { position: relative; margin-top: calc(var(--corte) * -0.55); }
+.post-layout { display: grid; grid-template-columns: minmax(0, 1fr) 21rem; gap: 4rem; align-items: start; }
+.post-lateral { position: sticky; top: 6.5rem; display: flex; flex-direction: column; gap: 1.25rem; margin-top: 3.5rem; }   /* alinhada ao início do texto (mesmo respiro do .post-texto) */
+.post-ficha.is-lista { grid-template-columns: 1fr; gap: 0.75rem; margin: 0; }
+.post-texto { max-width: none; margin: 0; padding-top: 3.5rem; }
+.post-texto .entry-content { column-width: 24rem; column-gap: 3.5rem; }
+.post-texto .entry-content > p:first-child { column-span: all; margin-bottom: 2.25rem; padding-bottom: 2.25rem; border-bottom: 2px solid rgba(11, 31, 58, 0.14); font-size: 1.4rem; line-height: 1.55; }
+.post-texto .entry-content h2, .post-texto .entry-content h3 { break-after: avoid; }
+.post-texto .entry-content blockquote, .post-texto .entry-content img, .post-texto .entry-content figure { break-inside: avoid; }
+.post-texto .entry-content p { orphans: 3; widows: 3; }
+@media (max-width: 1000px) {
+	.post-layout { grid-template-columns: 1fr; gap: 0; }
+	.post-lateral { position: static; order: -1; margin-top: calc(var(--corte) * -0.8); }
+	.post-texto { padding-top: 2.5rem; }
+	.post-texto .entry-content { column-width: auto; column-count: 1; }
+	.post-texto .entry-content > p:first-child { column-span: none; font-size: 1.25rem; }
+}
+/* Subtítulo do texto (página do território) */
+.post-subtitulo { max-width: 46rem; margin: -0.5rem 0 1.5rem; font-size: 1.25rem; font-weight: 500; line-height: 1.4; color: var(--text-lt); }

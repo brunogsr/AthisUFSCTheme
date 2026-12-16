@@ -15,6 +15,10 @@ if ( ! defined( 'ABSPATH' ) ) {
 }
 
 function athis_unsplash( $id, $w = 1000 ) {
+	// "local:arquivo.jpg" = foto guardada no tema (assets/img/demo), de uso livre
+	if ( 0 === strpos( $id, 'local:' ) ) {
+		return get_template_directory_uri() . '/assets/img/demo/' . substr( $id, 6 );
+	}
 	return 'https://images.unsplash.com/' . $id . '?ixlib=rb-4.0.3&auto=format&fit=crop&w=' . $w . '&q=80';
 }
 
@@ -66,7 +70,7 @@ function athis_demo_dados() {
 			array( 'Escola Comunitária Frei Damião', 'Reforma emergencial e ampliação dos espaços pedagógicos utilizando técnicas construtivas mistas.', 'frei-damiao', 'Concluído', 'Ver projeto completo', 'photo-1577495508048-b635879837f1' ),
 			array( 'Cartografia Social e Territorial', 'Mapeamento colaborativo identificando os limites ancestrais e zonas de uso comunitário sobrepostas ao parque.', 'vidal-martins', 'Diagnóstico', 'Acompanhar projeto', 'photo-1518531933037-91b2f5f229cc' ),
 			array( 'Galpão Semente', 'Projeto participativo de um centro de triagem e geração de renda para a cooperativa local de reciclagem.', 'frei-damiao', 'Em andamento', 'Acompanhar obras', 'photo-1600585154340-be6161a56a0c' ),
-			array( 'Habitação Sustentável', 'Diretrizes construtivas usando arquitetura de terra e madeira, respeitando as normas ambientais da região.', 'vidal-martins', 'Em andamento', 'Ver pranchas', 'photo-1498064434914-1e5b18fb2046' ),
+			array( 'Habitação Sustentável', 'Diretrizes construtivas usando arquitetura de terra e madeira, respeitando as normas ambientais da região.', 'vidal-martins', 'Em andamento', 'Ver pranchas', 'local:habitacao-sustentavel.jpg' ),
 			array( 'Rua Antônio de Souza', 'Projeto de urbanização e saneamento ecológico focado na mitigação de riscos de enchente no bairro.', 'frei-damiao', 'Em andamento', 'Acompanhar projeto', 'photo-1513694203232-719a280e022f' ),
 		),
 		'acervo'      => array(
