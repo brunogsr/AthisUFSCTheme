@@ -24,16 +24,16 @@ $athis_home = is_front_page() ? '' : home_url( '/' );
         <div>
           <h5>Navegação</h5>
           <div class="footer-links">
-            <a href="<?php echo esc_url( $athis_home . '#sobre' ); ?>">O Guarda-Chuva</a>
-            <a href="<?php echo esc_url( $athis_home . '#territorios' ); ?>">Atlas de Territórios</a>
-            <a href="<?php echo esc_url( $athis_home . '#experiencias' ); ?>">Projetos por Frentes</a>
-            <a href="<?php echo esc_url( $athis_home . '#conhecimento' ); ?>">Biblioteca Integrada</a>
+            <a href="<?php echo esc_url( $athis_home . '#sobre' ); ?>">A Residência</a>
+            <a href="<?php echo esc_url( $athis_home . '#territorios' ); ?>">Comunidades atendidas</a>
+            <a href="<?php echo esc_url( $athis_home . '#experiencias' ); ?>">Projetos e ações</a>
+            <a href="<?php echo esc_url( $athis_home . '#conhecimento' ); ?>">Biblioteca</a>
           </div>
         </div>
         <div>
           <h5>Transparência</h5>
           <div class="footer-links">
-            <a href="#">Equipe e Docentes</a>
+            <a href="#">Equipe</a>
             <a href="#">Relatórios Anuais</a>
             <a href="#">Parceiros Financiadores</a>
             <a href="#">Política de Privacidade</a>

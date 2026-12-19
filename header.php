@@ -37,11 +37,11 @@ $athis_home = is_front_page() ? '' : home_url( '/' );
       </button>
       <div class="nav-links" id="menu-principal">
         <a href="<?php echo esc_url( $athis_home . '#sobre' ); ?>">O Programa</a>
-        <a href="<?php echo esc_url( $athis_home . '#territorios' ); ?>">Atlas de Territórios</a>
+        <a href="<?php echo esc_url( $athis_home . '#territorios' ); ?>">Comunidades</a>
         <a href="<?php echo esc_url( $athis_home . '#experiencias' ); ?>">Projetos</a>
-        <a href="<?php echo esc_url( $athis_home . '#conhecimento' ); ?>">Acervo</a>
+        <a href="<?php echo esc_url( $athis_home . '#conhecimento' ); ?>">Biblioteca</a>
         <a href="<?php echo esc_url( athis_inscricoes_pagina_url() ); ?>" class="btn btn-inscricao">Inscrições</a>
-        <a href="<?php echo esc_url( $athis_home . '#conhecimento' ); ?>" class="btn btn-primary">Acessar Hub</a>
+        <a href="<?php echo esc_url( athis_inscricoes_pagina_url() ); ?>" class="btn btn-primary">Participe</a>
         <div class="acess" role="group" aria-label="Tamanho do texto">
           <button type="button" data-acess="menos" aria-label="Diminuir o tamanho do texto">A&minus;</button>
           <button type="button" data-acess="mais" aria-label="Aumentar o tamanho do texto">A+</button>

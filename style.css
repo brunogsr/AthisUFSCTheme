@@ -1,7 +1,7 @@
 /*
 Theme Name: ATHIS UFSC
 Description: Tema da plataforma ATHIS UFSC
-Version: 0.10
+Version: 0.16
 Text Domain: athis-ufsc
 */
 
@@ -207,7 +207,7 @@ a:focus-visible, button:focus-visible { outline: 3px solid var(--focus); outline
 @keyframes casa-sobe { from { opacity: 0; transform: translateY(28px); } to { opacity: 1; transform: none; } }
 
 /* Telhado do hero: o fundo claro "morde" o canto inferior direito (a divisa fica inclinada, como um telhado de uma água) */
-.hero-telhado { position: absolute; left: 0; right: 0; bottom: -1px; height: var(--corte); background: var(--paper); clip-path: polygon(0 100%, 100% 100%, 100% 0); z-index: 3; }
+.hero-telhado { position: absolute; left: 0; right: 0; bottom: -1px; height: var(--corte); background: var(--paper); z-index: 3; }
 
 /* ==========================================================
    Blocos de cor (casas empilhadas, desencontradas)
@@ -221,13 +221,12 @@ a:focus-visible, button:focus-visible { outline: 3px solid var(--focus); outline
 .a1 { right: 22vw; bottom: calc(var(--corte) * -0.78); width: clamp(5.625rem, 8vw, 8.75rem); }   /* pisa no telhado do bloco seguinte */
 .a2 { left: calc(var(--margem) - 1.875rem); top: -3.875rem; width: clamp(5rem, 7vw, 7.5rem); }
 /* Vila sobre o telhado da Biblioteca: o telhado sobe para a direita (y = corte x (1 - x/100)); a base de cada casa fica na altura do ponto mais baixo do telhado sob ela, então nunca flutua */
-.teto { --w: clamp(calc(var(--pw) * 0.71rem), calc(var(--pw) * 1vw), calc(var(--pw) * 1.07rem)); left: calc(var(--x) * 1vw); width: var(--w); top: calc(var(--corte) * (1 - var(--x) / 100) - var(--w) * var(--r) + 2px); }
+.teto { --w: clamp(calc(var(--pw) * 0.71rem), calc(var(--pw) * 1vw), calc(var(--pw) * 1.07rem)); left: calc(var(--x) * 1vw); width: var(--w); top: calc(var(--w) * var(--r) * -1 + 2px); }
 
 /* ==========================================================
    Conceito (O que é ATHIS): bloco amarelo recuado à direita
    ========================================================== */
 .conceito { --bg: var(--t-amarelo); margin-left: var(--margem); padding: calc(var(--corte) + 4.375rem) 6vw 0 5vw; }
-.conceito::before { clip-path: polygon(0 0, 100% var(--corte), 100% 100%, 0 100%); }
 .conceito-grid { display: grid; grid-template-columns: 4fr 7fr; gap: 2.75rem; align-items: end; }
 .conceito-txt { align-self: start; padding-bottom: 5.625rem; }
 .conceito-txt .section-sub { margin-bottom: 0; }
@@ -237,9 +236,9 @@ a:focus-visible, button:focus-visible { outline: 3px solid var(--focus); outline
 .about-card h3 { font-size: 1.375rem; font-weight: 700; color: var(--ink); margin-bottom: 8px; padding-right: 3.75rem; }
 .about-card p { font-size: 0.9375rem; color: var(--ink); }
 .about-card.vaza { -webkit-mask-size: 100% 100%, 2.75rem 2.75rem, 0 0; mask-size: 100% 100%, 2.75rem 2.75rem, 0 0; -webkit-mask-position: 0 0, calc(100% - 1.625rem) 3.5rem, 0 0; mask-position: 0 0, calc(100% - 1.625rem) 3.5rem, 0 0; }
-.k1 { background: var(--casa-azul); min-height: 18.75rem; clip-path: polygon(0 12%, 100% 0, 100% 100%, 0 100%); }
-.k2 { background: var(--white); min-height: 21.88rem; border-radius: 8.125rem 8.125rem 0 0; }
-.k3 { background: var(--casa-verde); min-height: 16.38rem; padding-top: 4.875rem; clip-path: polygon(50% 0, 100% 18%, 100% 100%, 0 100%, 0 18%); }
+.k1 { background: var(--casa-azul); min-height: 18.75rem; }
+.k2 { background: var(--white); min-height: 21.88rem; }
+.k3 { background: var(--casa-verde); min-height: 16.38rem; padding-top: 4.875rem; }
 .about-marca { display: block; width: 2.125rem; height: 2.125rem; background: var(--casa-vermelho); margin-bottom: 0.75rem; }
 
 /* ==========================================================
@@ -252,11 +251,7 @@ a:focus-visible, button:focus-visible { outline: 3px solid var(--focus); outline
 .casa-w { position: relative; display: flex; align-items: flex-end; padding: 0 0.875rem; border-bottom: 8px solid var(--ink); }
 
 .atlas-card { flex: 1; min-width: 0; position: relative; background: var(--c-casa); color: var(--c-txt); overflow: hidden; }
-/* Formato da casa conforme a cor do território */
-.atlas-card.cor-azul     { clip-path: polygon(0 6%, 100% 0, 100% 100%, 0 100%); }                                                  /* telhado de uma água */
-.atlas-card.cor-verde    { border-radius: 14.38rem 14.38rem 0 0; }                                                                        /* arco */
-.atlas-card.cor-vermelho { clip-path: polygon(50% 0, 100% 10%, 100% 100%, 0 100%, 0 10%); }                                       /* empena */
-.atlas-card.cor-amarelo  { clip-path: polygon(0 0, 38% 0, 38% 8%, 70% 8%, 70% 16%, 100% 16%, 100% 100%, 0 100%); }               /* escada */
+/* Cada território é um retângulo na cor dele (sem telhado inclinado nem arco) */
 /* Janela (ao lado da etiqueta e do título) e porta (embaixo, onde fica o botão) */
 .atlas-card.vaza { -webkit-mask-size: 100% 100%, 2.875rem 2.875rem, 11.88rem 4rem; mask-size: 100% 100%, 2.875rem 2.875rem, 11.88rem 4rem; -webkit-mask-position: 0 0, calc(100% - 1.875rem) 14.38rem, 50% 100%; mask-position: 0 0, calc(100% - 1.875rem) 14.38rem, 50% 100%; }
 
@@ -274,13 +269,13 @@ a:focus-visible, button:focus-visible { outline: 3px solid var(--focus); outline
 
 /* Botão na "porta": fica FORA da casa recortada, no vão da porta */
 .porta-cta { position: absolute; left: 50%; bottom: 0; transform: translateX(-50%); width: 11.88rem; height: 4rem; display: flex; align-items: center; justify-content: center; text-align: center; padding: 0 0.875rem; font-family: var(--font-titulo); font-weight: 700; font-size: 0.86rem; line-height: 1.2; color: var(--ink); z-index: 3; }
-.porta-cta:hover { text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 4px; }
+.porta-cta:hover { text-decoration: none; }
+.porta-cta:hover .porta-txt { text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 4px; }   /* sublinha só o texto, não a seta */
+/* O texto fica no centro do botão e a seta sempre à direita, sem acompanhar a última palavra quando o texto quebra de linha */
+.porta-cta .porta-txt { flex: 0 1 auto; min-width: 0; text-wrap: balance; }   /* equilibra as linhas, para a seta ficar perto de todas */
+.porta-cta .porta-seta { flex: none; margin-left: 0.35rem; }
 
 /* "Casa aberta": sempre cabe mais um território */
-.atlas-expansion { color: var(--ink); text-align: center; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; padding: 0 0.875rem; border-bottom: 8px solid var(--ink); }
-.atlas-expansion svg { width: 100%; max-width: 14.38rem; height: auto; display: block; }
-.atlas-expansion h4 { font-size: 1.1rem; font-weight: 700; margin: 10px 0 4px; }
-.atlas-expansion p { font-size: 0.85rem; color: var(--text-lt); padding-bottom: 1.125rem; }
 
 /* ==========================================================
    Ecossistema: a "rua do bairro". A altura da casa = número de projetos do território
@@ -290,15 +285,9 @@ a:focus-visible, button:focus-visible { outline: 3px solid var(--focus); outline
 .rua-eco { --larg-casa: 14.38rem; display: grid; grid-template-columns: repeat(var(--cols), var(--larg-casa)) 1fr; grid-template-rows: auto 8px auto; column-gap: 4.375rem; align-items: end; margin-top: 2.75rem; overflow-x: auto; padding-bottom: 6px; }
 .eco-chao { grid-row: 2; grid-column: 1 / -1; align-self: stretch; height: 0.5rem; background: var(--ink); }
 .casa-e { grid-row: 1; position: relative; width: var(--larg-casa); height: calc(var(--n) * 4.625rem + 6rem); padding: 4.375rem 1.625rem 0; background: var(--c-casa); }
-.casa-e.cor-azul     { clip-path: polygon(0 6%, 100% 0, 100% 100%, 0 100%); }
-.casa-e.cor-verde    { border-radius: 7.188rem 7.188rem 0 0; }
-.casa-e.cor-vermelho { clip-path: polygon(50% 0, 100% 12%, 100% 100%, 0 100%, 0 12%); }
-.casa-e.cor-amarelo  { clip-path: polygon(0 0, 38% 0, 38% 8%, 70% 8%, 70% 16%, 100% 16%, 100% 100%, 0 100%); }
 .casa-e.vaza { -webkit-mask-size: 100% 100%, 0 0, 3.75rem 5.25rem; mask-size: 100% 100%, 0 0, 3.75rem 5.25rem; -webkit-mask-position: 0 0, 0 0, 50% 100%; mask-position: 0 0, 0 0, 50% 100%; }
 .janelas { display: grid; grid-template-columns: repeat(2, 2.875rem); gap: 1.125rem; justify-content: center; }
 .janelas i { display: block; width: 2.875rem; height: 2.875rem; background: var(--paper); }
-.casa-e-aberta { grid-row: 1; width: var(--larg-casa); color: var(--ink); align-self: end; }
-.casa-e-aberta svg { width: 100%; height: auto; display: block; }
 /* Legenda de cada casa: título do território no topo (todos na mesma altura) e uma lista organizada de projetos.
    Cada projeto ocupa um bloco: o nome em cima e a etiqueta de status embaixo, sempre alinhados à esquerda. */
 .eco-rotulo { grid-row: 3; align-self: start; padding-top: 1rem; width: var(--larg-casa); min-width: 0; }
@@ -360,7 +349,6 @@ a.exp-card { display: block; color: inherit; }
    Biblioteca / acervo: bloco escuro recuado à esquerda, com telhado inclinado
    ========================================================== */
 .library { --bg: var(--ink); margin: 0; padding: calc(var(--corte) + 3.75rem) var(--margem) 6.875rem; color: var(--white); }
-.library::before { clip-path: polygon(0 var(--corte), 100% 0, 100% 100%, 0 100%); }
 .library > .container { max-width: none; padding: 0; }
 .library .section-title { color: var(--white); }
 .library .section-sub { color: rgba(255,255,255,0.8); }
@@ -553,16 +541,14 @@ body.admin-bar .navbar { top: 32px; }
 	/* Carrossel: cada card ocupa ~84% da tela e o próximo aparece um pouco ("convite" para deslizar) */
 	.about-grid, .atlas-grid { display: grid; grid-auto-flow: column; grid-template-columns: none; grid-auto-columns: 84%; gap: 14px; margin: 24px -20px 0; padding: 6px 20px 18px; overflow-x: auto; scroll-snap-type: x mandatory; scroll-padding: 0 20px; scrollbar-width: none; -webkit-overflow-scrolling: touch; align-items: end; }
 	.about-grid::-webkit-scrollbar, .atlas-grid::-webkit-scrollbar { display: none; }
-	.about-card, .casa-w, .atlas-expansion { scroll-snap-align: start; }
-	.about-card { min-height: 0; }
+	.about-card, .casa-w, 	.about-card { min-height: 0; }
 	.k1 { min-height: 270px; } .k2 { min-height: 310px; } .k3 { min-height: 240px; }
 	.casa-w { padding: 0; }
 	.atlas-img { height: 170px; }
 	.atlas-card.vaza { -webkit-mask-position: 0 0, calc(100% - 22px) 190px, 50% 100%; mask-position: 0 0, calc(100% - 22px) 190px, 50% 100%; }
 	.atlas-content { padding: 18px 20px 90px; }
 	.atlas-content h3 { font-size: 1.4rem; }
-	.atlas-expansion { padding: 0 10px; }
-	/* No carrossel os itens não esperam a rolagem vertical para aparecer */
+		/* No carrossel os itens não esperam a rolagem vertical para aparecer */
 	.about-grid .sobe, .atlas-grid .sobe { opacity: 1 !important; transform: none !important; }
 
 	/* Ecossistema: casas menores; a rua rola para o lado */
@@ -689,10 +675,6 @@ body.admin-bar .navbar { top: 32px; }
 .insc-card { display: flex; flex-direction: column; height: 100%; min-height: 27rem; padding: 2.4rem 2rem 2rem; background: var(--white); border-left: 0.5rem solid var(--c-casa); border-radius: 0.4rem 1.75rem 0.4rem 1.75rem; box-shadow: 0 0.5rem 1.25rem -0.5rem rgba(11, 31, 58, 0.25); transition: transform 0.3s ease, box-shadow 0.3s ease; }
 .insc-card:hover { transform: translateY(-0.3rem); box-shadow: var(--shadow-lg); }
 .insc-icone { display: block; width: 3.6rem; height: 3.6rem; margin-bottom: 1.6rem; background: var(--c-casa); }
-.cor-azul .insc-icone     { clip-path: polygon(0 14%, 100% 0, 100% 100%, 0 100%); }
-.cor-verde .insc-icone    { border-radius: 1.8rem 1.8rem 0 0; }
-.cor-vermelho .insc-icone { clip-path: polygon(50% 0, 100% 26%, 100% 100%, 0 100%, 0 26%); }
-.cor-amarelo .insc-icone  { clip-path: polygon(0 0, 38% 0, 38% 30%, 70% 30%, 70% 60%, 100% 60%, 100% 100%, 0 100%); }
 .insc-card h2 { font-size: 1.7rem; line-height: 1.2; color: var(--ink); margin-bottom: 0.6rem; }
 .insc-card p { font-size: 1.05rem; line-height: 1.55; color: var(--text-lt); margin-bottom: 2rem; }
 .insc-btn { margin-top: auto; align-self: flex-start; display: inline-flex; align-items: center; padding: 0.85rem 1.6rem; font-size: 1rem; border-radius: 0.4rem; background: var(--c-casa); color: var(--c-txt); font-family: var(--font-titulo); font-weight: 700; font-size: 0.92rem; }
@@ -721,11 +703,6 @@ a.insc-btn:hover { transform: translateY(-2px); box-shadow: var(--shadow-md); }
 .terr-hero .terr-casa { position: static; width: clamp(9rem, 16vw, 15rem); justify-self: center; opacity: 1; }
 .terr-foto { position: relative; aspect-ratio: 4 / 3; background: var(--c); }
 .terr-foto img { display: block; width: 100%; height: 100%; object-fit: cover; }
-/* A foto segue o formato da casa do território (mesmas formas do Atlas) */
-.terr-hero.cor-azul .terr-foto     { clip-path: polygon(0 9%, 100% 0, 100% 100%, 0 100%); }
-.terr-hero.cor-vermelho .terr-foto { clip-path: polygon(50% 0, 100% 15%, 100% 100%, 0 100%, 0 15%); }
-.terr-hero.cor-amarelo .terr-foto  { clip-path: polygon(0 0, 38% 0, 38% 10%, 70% 10%, 70% 20%, 100% 20%, 100% 100%, 0 100%); }
-.terr-hero.cor-verde .terr-foto    { border-radius: 45% 45% 0 0 / 60% 60% 0 0; overflow: hidden; }
 
 .post-corpo { position: relative; z-index: 4; margin-top: calc(var(--corte) * -0.55); padding: 0 0 4.5rem; }
 .post-ficha { display: grid; grid-template-columns: repeat(auto-fit, minmax(11rem, 1fr)); gap: 1rem; margin: 0 0 3.5rem; }

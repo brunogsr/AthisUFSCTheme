@@ -44,7 +44,7 @@ while ( have_posts() ) :
 	// Ficha: dados rápidos do projeto
 	$ficha = array();
 	if ( $terr ) {
-		$ficha[] = array( 'Território', get_the_title( $terr ), get_permalink( $terr ) );
+		$ficha[] = array( 'Comunidade', get_the_title( $terr ), get_permalink( $terr ) );
 	}
 	if ( $status ) {
 		$ficha[] = array( 'Fase', $status, '' );
@@ -121,7 +121,7 @@ while ( have_posts() ) :
   <!-- ACERVO DO PROJETO -->
   <section id="acervo" class="library">
     <div class="container">
-      <span class="tag">Hub de Documentos</span>
+      <span class="tag">Materiais</span>
       <h2 class="section-title">Documentos deste projeto</h2>
 
       <div class="lib-grid">
@@ -134,7 +134,7 @@ while ( have_posts() ) :
             ) );
           endforeach; ?>
         <?php else : ?>
-          <div class="empty-note">Nenhum documento ligado a este projeto. Em <strong>Acervo &gt; editar item</strong>, escolha este projeto no campo "Projeto relacionado".</div>
+          <div class="empty-note">Nenhum documento ligado a este projeto. Em <strong>Biblioteca &gt; editar documento</strong>, escolha este projeto no campo "Projeto relacionado".</div>
         <?php endif; ?>
       </div>
     </div>
@@ -145,7 +145,7 @@ while ( have_posts() ) :
   <!-- OUTROS PROJETOS DO TERRITÓRIO -->
   <section id="outros" class="experiences">
     <div class="container">
-      <span class="tag">Mais do território</span>
+      <span class="tag">Mais da comunidade</span>
       <h2 class="section-title">Outros projetos em <?php echo esc_html( get_the_title( $terr ) ); ?></h2>
 
       <div class="exp-grid">

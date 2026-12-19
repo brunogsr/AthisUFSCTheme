@@ -38,7 +38,7 @@ while ( have_posts() ) :
 		$ficha[] = array( 'Projetos', (string) $n_proj, '#projetos' );
 	}
 	if ( $n_acervo ) {
-		$ficha[] = array( 'Acervo', (string) $n_acervo, '#acervo' );
+		$ficha[] = array( 'Documentos', (string) $n_acervo, '#acervo' );
 	}
 	?>
 
@@ -46,7 +46,7 @@ while ( have_posts() ) :
   <header class="terr-hero <?php echo esc_attr( $cor ); ?>">
     <div class="container terr-hero-grid">
       <div class="terr-hero-txt">
-        <a class="terr-back" href="<?php echo esc_url( home_url( '/#territorios' ) ); ?>">← Atlas de Territórios</a>
+        <a class="terr-back" href="<?php echo esc_url( home_url( '/#territorios' ) ); ?>">← Comunidades atendidas</a>
         <?php if ( athis_meta( $t->ID, 'localidade' ) ) : ?>
           <div class="atlas-tag"><?php echo esc_html( athis_meta( $t->ID, 'localidade' ) ); ?></div>
         <?php endif; ?>
@@ -78,7 +78,7 @@ while ( have_posts() ) :
             <?php endif; ?>
             <div class="entry-content"><?php the_content(); ?></div>
           </article>
-          <aside class="post-lateral" aria-label="Dados do território">
+          <aside class="post-lateral" aria-label="Dados da comunidade">
             <?php get_template_part( 'template-parts/ficha', null, array( 'ficha' => $ficha, 'lista' => true ) ); ?>
           </aside>
         </div>
@@ -91,7 +91,7 @@ while ( have_posts() ) :
   <!-- PROJETOS DO TERRITÓRIO -->
   <section id="projetos" class="experiences">
     <div class="container">
-      <span class="tag">Frentes e projetos</span>
+      <span class="tag">Projetos e ações</span>
       <h2 class="section-title">Projetos em <?php echo esc_html( get_the_title( $t ) ); ?></h2>
 
       <div class="exp-grid">
@@ -105,7 +105,7 @@ while ( have_posts() ) :
           endforeach; ?>
         <?php else : ?>
           <div class="empty-note">
-            Ainda não há projetos cadastrados neste território.
+            Ainda não há projetos cadastrados nesta comunidade.
             <?php if ( $admin ) : ?>
               Cadastre em <strong>Projetos &gt; Adicionar</strong>.
             <?php endif; ?>
@@ -119,8 +119,8 @@ while ( have_posts() ) :
   <!-- ACERVO DO TERRITÓRIO -->
   <section id="acervo" class="library">
     <div class="container">
-      <span class="tag">Hub de Documentos</span>
-      <h2 class="section-title">Acervo de <?php echo esc_html( get_the_title( $t ) ); ?></h2>
+      <span class="tag">Materiais</span>
+      <h2 class="section-title">Biblioteca de <?php echo esc_html( get_the_title( $t ) ); ?></h2>
 
       <div class="lib-grid">
         <?php if ( $acervo ) : ?>
@@ -132,7 +132,7 @@ while ( have_posts() ) :
             ) );
           endforeach; ?>
         <?php else : ?>
-          <div class="empty-note">Nenhum item no acervo deste território. Cadastre em <strong>Acervo &gt; Adicionar</strong>.</div>
+          <div class="empty-note">Nenhum documento nesta comunidade. Cadastre em <strong>Biblioteca &gt; Adicionar</strong>.</div>
         <?php endif; ?>
       </div>
     </div>

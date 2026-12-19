@@ -16,12 +16,12 @@ if ( ! defined( 'ABSPATH' ) ) {
 function athis_textos_campos() {
 	return array(
 		// Início: capa
-		'hero_tag'    => array( 'Início: capa', 'Etiqueta acima do título', 'Laboratório / Guarda-Chuva Institucional ATHIS UFSC', 'text' ),
+		'hero_tag'    => array( 'Início: capa', 'Etiqueta acima do título', 'Residência em Arquitetura e Urbanismo | ATHIS UFSC', 'text' ),
 		'hero_l1'     => array( 'Início: capa', 'Título, primeira linha', 'Arquitetura que escuta.', 'text' ),
-		'hero_l2a'    => array( 'Início: capa', 'Título, segunda linha', 'Territórios que', 'text' ),
+		'hero_l2a'    => array( 'Início: capa', 'Título, segunda linha', 'Comunidades que', 'text' ),
 		'hero_l2b'    => array( 'Início: capa', 'Título, palavra em destaque (cor)', 'transformam.', 'text' ),
-		'hero_texto'  => array( 'Início: capa', 'Texto de apresentação', 'O <strong>Programa ATHIS UFSC</strong> é o guarda-chuva institucional que abriga e articula diferentes frentes e territórios populares em Santa Catarina, unindo pesquisa, extensão e impacto social real.', 'html' ),
-		'hero_btn1'   => array( 'Início: capa', 'Botão 1', 'Explorar Territórios', 'text' ),
+		'hero_texto'  => array( 'Início: capa', 'Texto de apresentação', 'A <strong>Residência ATHIS UFSC</strong> atua junto a comunidades populares de Santa Catarina, unindo ensino, pesquisa e extensão com impacto social real.', 'html' ),
+		'hero_btn1'   => array( 'Início: capa', 'Botão 1', 'Conhecer as comunidades', 'text' ),
 		'hero_btn2'   => array( 'Início: capa', 'Botão 2', 'Nossa Missão', 'text' ),
 
 		// Início: conceito
@@ -31,38 +31,36 @@ function athis_textos_campos() {
 		'k1_titulo'   => array( 'Início: conceito', 'Card 1, título', 'Escuta Ativa', 'text' ),
 		'k1_texto'    => array( 'Início: conceito', 'Card 1, texto', 'Processos participativos onde a comunidade é a protagonista das decisões sobre o seu próprio território.', 'area' ),
 		'k2_titulo'   => array( 'Início: conceito', 'Card 2, título', 'Projetos Integrados', 'text' ),
-		'k2_texto'    => array( 'Início: conceito', 'Card 2, texto', 'Da regularização fundiária ao projeto arquitetônico, atuamos de forma multidisciplinar sob um mesmo programa guarda-chuva.', 'area' ),
-		'k3_titulo'   => array( 'Início: conceito', 'Card 3, título', 'Impacto Escalonável', 'text' ),
-		'k3_texto'    => array( 'Início: conceito', 'Card 3, texto', 'Uma plataforma modular que permite integrar novos territórios e comunidades parceiras à rede ATHIS UFSC.', 'area' ),
+		'k2_texto'    => array( 'Início: conceito', 'Card 2, texto', 'Da regularização fundiária ao projeto arquitetônico, atuamos de forma multidisciplinar em um mesmo programa.', 'area' ),
+		'k3_titulo'   => array( 'Início: conceito', 'Card 3, título', 'Uma rede que cresce', 'text' ),
+		'k3_texto'    => array( 'Início: conceito', 'Card 3, texto', 'Uma estrutura aberta que permite integrar novas comunidades parceiras à rede ATHIS UFSC.', 'area' ),
 
 		// Início: atlas
-		'atlas_tag'    => array( 'Início: Atlas de Territórios', 'Etiqueta', 'O Guarda-Chuva ATHIS', 'text' ),
-		'atlas_titulo' => array( 'Início: Atlas de Territórios', 'Título', 'Atlas de Territórios', 'text' ),
-		'atlas_sub'    => array( 'Início: Atlas de Territórios', 'Subtítulo', 'Comunidades parceiras onde a UFSC desenvolve frentes de atuação e projetos integrados de longo prazo.', 'area' ),
-		'atlas_exp_t'  => array( 'Início: Atlas de Territórios', 'Casa aberta, título', 'Estrutura Escalável', 'text' ),
-		'atlas_exp_p'  => array( 'Início: Atlas de Territórios', 'Casa aberta, texto', 'O hub ATHIS UFSC foi desenhado para abraçar novas comunidades parceiras. Nossa rede está pronta para integrar, diagnosticar e atuar em futuros territórios catarinenses.', 'area' ),
+		'atlas_tag'    => array( 'Início: Comunidades atendidas', 'Etiqueta', 'Onde atuamos', 'text' ),
+		'atlas_titulo' => array( 'Início: Comunidades atendidas', 'Título', 'Comunidades atendidas', 'text' ),
+		'atlas_sub'    => array( 'Início: Comunidades atendidas', 'Subtítulo', 'Comunidades parceiras onde a UFSC desenvolve frentes de atuação e projetos integrados de longo prazo.', 'area' ),
 
 		// Início: ecossistema
-		'eco_titulo'  => array( 'Início: Ecossistema', 'Título', 'Ecossistema ATHIS UFSC', 'text' ),
-		'eco_sub'     => array( 'Início: Ecossistema', 'Subtítulo', 'Visualização do hub de projetos estruturados sob seus respectivos territórios.', 'area' ),
-		'eco_legenda' => array( 'Início: Ecossistema', 'Legenda', 'Cada casa é um território e cada janela é um projeto: quanto mais projetos, mais alta a casa.', 'area' ),
+		'eco_titulo'  => array( 'Início: Mapa de atuação', 'Título', 'Mapa de atuação', 'text' ),
+		'eco_sub'     => array( 'Início: Mapa de atuação', 'Subtítulo', 'Os projetos de cada comunidade, lado a lado.', 'area' ),
+		'eco_legenda' => array( 'Início: Mapa de atuação', 'Legenda', 'Cada casa é uma comunidade e cada janela é um projeto: quanto mais projetos, mais alta a casa.', 'area' ),
 
 		// Início: vitrine e biblioteca
-		'vit_tag'     => array( 'Início: Vitrine e Biblioteca', 'Vitrine, etiqueta', 'Portfólio Ativo', 'text' ),
-		'vit_titulo'  => array( 'Início: Vitrine e Biblioteca', 'Vitrine, título', 'Vitrine de Experiências', 'text' ),
-		'vit_sub'     => array( 'Início: Vitrine e Biblioteca', 'Vitrine, subtítulo', 'Filtre as obras, diagnósticos e projetos por território de atuação.', 'area' ),
-		'lib_tag'     => array( 'Início: Vitrine e Biblioteca', 'Biblioteca, etiqueta', 'Hub de Documentos', 'text' ),
-		'lib_titulo'  => array( 'Início: Vitrine e Biblioteca', 'Biblioteca, título', 'Biblioteca Integrada', 'text' ),
-		'lib_sub'     => array( 'Início: Vitrine e Biblioteca', 'Biblioteca, subtítulo', 'Acesse a produção acadêmica, diagnósticos e relatórios estruturados por território.', 'area' ),
+		'vit_tag'     => array( 'Início: Projetos e Biblioteca', 'Projetos, etiqueta', 'Projetos', 'text' ),
+		'vit_titulo'  => array( 'Início: Projetos e Biblioteca', 'Projetos, título', 'Projetos e ações', 'text' ),
+		'vit_sub'     => array( 'Início: Projetos e Biblioteca', 'Projetos, subtítulo', 'Filtre as obras, diagnósticos e projetos por comunidade.', 'area' ),
+		'lib_tag'     => array( 'Início: Projetos e Biblioteca', 'Biblioteca, etiqueta', 'Materiais', 'text' ),
+		'lib_titulo'  => array( 'Início: Projetos e Biblioteca', 'Biblioteca, título', 'Biblioteca', 'text' ),
+		'lib_sub'     => array( 'Início: Projetos e Biblioteca', 'Biblioteca, subtítulo', 'Acesse a produção acadêmica, diagnósticos e relatórios organizados por comunidade.', 'area' ),
 
 		// Inscrições
 		'insc_lead'   => array( 'Inscrições', 'Texto abaixo do título', 'Escolha como quer participar do ATHIS UFSC. Cada opção abre um formulário do Google em uma nova aba.', 'area' ),
 		'insc_voluntario_titulo' => array( 'Inscrições', 'Opção azul, título', 'Seja um voluntário', 'text' ),
 		'insc_voluntario_texto'  => array( 'Inscrições', 'Opção azul, texto', 'Quero colaborar com as ações do programa nos territórios.', 'area' ),
-		'insc_bolsas_titulo'     => array( 'Inscrições', 'Opção amarela, título', 'Edital de bolsas', 'text' ),
-		'insc_bolsas_texto'      => array( 'Inscrições', 'Opção amarela, texto', 'Inscrição para as bolsas do programa ATHIS UFSC.', 'area' ),
+		'insc_bolsas_titulo'     => array( 'Inscrições', 'Opção amarela, título', 'Processo seletivo da Residência', 'text' ),
+		'insc_bolsas_texto'      => array( 'Inscrições', 'Opção amarela, texto', 'Inscrição para o processo seletivo da Residência ATHIS UFSC.', 'area' ),
 		'insc_apoio_titulo'      => array( 'Inscrições', 'Opção vermelha, título', 'Apoie um projeto', 'text' ),
-		'insc_apoio_texto'       => array( 'Inscrições', 'Opção vermelha, texto', 'Quero apoiar um projeto em andamento em um território.', 'area' ),
+		'insc_apoio_texto'       => array( 'Inscrições', 'Opção vermelha, texto', 'Quero apoiar um projeto em andamento em uma comunidade.', 'area' ),
 		'insc_comunidade_titulo' => array( 'Inscrições', 'Opção verde, título', 'Indique uma comunidade', 'text' ),
 		'insc_comunidade_texto'  => array( 'Inscrições', 'Opção verde, texto', 'Conheço uma comunidade que pode integrar a rede ATHIS UFSC.', 'area' ),
 

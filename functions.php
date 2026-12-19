@@ -11,7 +11,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-define( 'ATHIS_VERSION', '0.10' );
+define( 'ATHIS_VERSION', '0.16' );
 define( 'ATHIS_LIMITE_PDF_MB', 50 );
 
 /* ------------------------------------------------------------------
@@ -37,6 +37,7 @@ add_action( 'wp_enqueue_scripts', function () {
 	wp_enqueue_script( 'athis-acessibilidade', get_template_directory_uri() . '/assets/js/acessibilidade.js', array(), ATHIS_VERSION, true );
 	wp_enqueue_script( 'athis-carrossel', get_template_directory_uri() . '/assets/js/carrossel.js', array(), ATHIS_VERSION, true );
 	wp_enqueue_script( 'athis-construcao', get_template_directory_uri() . '/assets/js/construcao.js', array(), ATHIS_VERSION, true );
+	wp_enqueue_script( 'athis-porta-cta', get_template_directory_uri() . '/assets/js/porta-cta.js', array(), ATHIS_VERSION, true );
 } );
 
 /* ------------------------------------------------------------------
@@ -51,11 +52,11 @@ add_action( 'init', function () {
 
 	register_post_type( 'territorio', array_merge( $comuns, array(
 		'labels'     => array(
-			'name'          => 'Territórios',
-			'singular_name' => 'Território',
-			'add_new_item'  => 'Adicionar território',
-			'edit_item'     => 'Editar território',
-			'all_items'     => 'Todos os territórios',
+			'name'          => 'Comunidades',
+			'singular_name' => 'Comunidade',
+			'add_new_item'  => 'Adicionar comunidade',
+			'edit_item'     => 'Editar comunidade',
+			'all_items'     => 'Todas as comunidades',
 		),
 		'menu_icon'  => 'dashicons-location-alt',
 		'supports'   => array( 'title', 'editor', 'thumbnail', 'excerpt' ),
@@ -77,11 +78,11 @@ add_action( 'init', function () {
 
 	register_post_type( 'acervo', array_merge( $comuns, array(
 		'labels'     => array(
-			'name'          => 'Acervo',
-			'singular_name' => 'Item do acervo',
-			'add_new_item'  => 'Adicionar item ao acervo',
-			'edit_item'     => 'Editar item do acervo',
-			'all_items'     => 'Todo o acervo',
+			'name'          => 'Biblioteca',
+			'singular_name' => 'Documento',
+			'add_new_item'  => 'Adicionar documento',
+			'edit_item'     => 'Editar documento',
+			'all_items'     => 'Todos os documentos',
 		),
 		'menu_icon'  => 'dashicons-book-alt',
 		'supports'   => array( 'title', 'excerpt' ),
@@ -99,21 +100,21 @@ add_action( 'init', function () {
 function athis_campos() {
 	return array(
 		'territorio' => array(
-			'titulo' => 'Dados do território',
+			'titulo' => 'Dados da comunidade',
 			'campos' => array(
 				'localidade'  => array( 'label' => 'Cidade / UF', 'type' => 'text', 'maxlength' => 40, 'help' => 'Ex.: Palhoça / SC' ),
 				'destaque_1'  => array( 'label' => 'Destaque 1', 'type' => 'text', 'maxlength' => 30, 'help' => 'Ex.: 12 mil habitantes' ),
 				'destaque_2'  => array( 'label' => 'Destaque 2', 'type' => 'text', 'maxlength' => 30, 'help' => 'Ex.: 75 hectares' ),
-				'texto_botao' => array( 'label' => 'Texto do botão', 'type' => 'text', 'maxlength' => 50, 'help' => 'Ex.: Explorar território' ),
-				'visual'      => array( 'label' => 'Cor do território', 'type' => 'select', 'options' => array( '' => 'Automática (segue as cores do logo)', 'azul' => 'Azul', 'amarelo' => 'Amarelo', 'vermelho' => 'Vermelho', 'verde' => 'Verde' ), 'help' => 'É a cor da "casa" deste território no site (como no logo). Em "Automática", cada território novo recebe a próxima cor da sequência (azul, amarelo, vermelho, verde) e as cores não se repetem. Escolha uma cor só se quiser fixá-la.' ),
-				'titulo_texto' => array( 'label' => 'Título do texto', 'type' => 'text', 'maxlength' => 60, 'help' => 'Título acima do texto do território (ex.: Sobre o território). Deixe em branco para não mostrar título.' ),
+				'texto_botao' => array( 'label' => 'Texto do botão', 'type' => 'text', 'maxlength' => 50, 'help' => 'Ex.: Conhecer a comunidade' ),
+				'visual'      => array( 'label' => 'Cor da comunidade', 'type' => 'select', 'options' => array( '' => 'Automática (segue as cores do logo)', 'azul' => 'Azul', 'amarelo' => 'Amarelo', 'vermelho' => 'Vermelho', 'verde' => 'Verde' ), 'help' => 'É a cor da "casa" deste território no site (como no logo). Em "Automática", cada território novo recebe a próxima cor da sequência (azul, amarelo, vermelho, verde) e as cores não se repetem. Escolha uma cor só se quiser fixá-la.' ),
+				'titulo_texto' => array( 'label' => 'Título do texto', 'type' => 'text', 'maxlength' => 60, 'help' => 'Título acima do texto da comunidade (ex.: Sobre a comunidade). Deixe em branco para não mostrar título.' ),
 				'subtitulo_texto' => array( 'label' => 'Subtítulo do texto', 'type' => 'text', 'maxlength' => 120, 'help' => 'Frase curta logo abaixo do título do texto (ex.: Palhoça, Santa Catarina). Deixe em branco para não mostrar.' ),
 			),
 		),
 		'projeto'    => array(
 			'titulo' => 'Dados do projeto',
 			'campos' => array(
-				'territorio_id' => array( 'label' => 'Território', 'type' => 'territorio' ),
+				'territorio_id' => array( 'label' => 'Comunidade', 'type' => 'territorio' ),
 				'status'        => array( 'label' => 'Status', 'type' => 'select', 'options' => array(
 					'Diagnóstico'  => 'Diagnóstico',
 					'Projeto'      => 'Projeto',
@@ -126,9 +127,9 @@ function athis_campos() {
 			),
 		),
 		'acervo'     => array(
-			'titulo' => 'Dados do item do acervo',
+			'titulo' => 'Dados do documento',
 			'campos' => array(
-				'territorio_id' => array( 'label' => 'Território', 'type' => 'territorio' ),
+				'territorio_id' => array( 'label' => 'Comunidade', 'type' => 'territorio' ),
 				'projeto_id'    => array( 'label' => 'Projeto relacionado', 'type' => 'projeto', 'help' => 'Opcional. Se escolhido, o item também aparece na página desse projeto.' ),
 				'tipo'          => array( 'label' => 'Tipo', 'type' => 'select', 'options' => array(
 					'TCC'       => 'TCC',
@@ -455,17 +456,10 @@ function athis_casas_telhado() {
 	return $html;
 }
 
-/* A casa do território, na cor dele. O formato muda conforme a cor, como as casas do logo:
-   azul = telhado de uma água, vermelho = empena com janela redonda, verde = arco, amarelo = escada.
-   Recebe a classe de cor (resultado de athis_cor_classe). */
+/* A casa do território, na cor dele: um retângulo com janela e porta (formas retas, sem telhado inclinado).
+   Recebe a classe de cor (resultado de athis_cor_classe); a cor vem do CSS, então o desenho é o mesmo para todas. */
 function athis_casa_svg( $cor = 'cor-azul' ) {
-	$formas = array(
-		'cor-azul'     => 'M20 70 L200 34 L200 270 L92 270 L92 206 L52 206 L52 270 L20 270 Z M118 118 L168 118 L168 168 L118 168 Z',
-		'cor-vermelho' => 'M20 270 V96 L110 24 L200 96 V270 H134 V206 H86 V270 Z M84 120 a26 26 0 1 0 52 0 a26 26 0 1 0 -52 0 Z',
-		'cor-verde'    => 'M20 270 V120 A90 90 0 0 1 200 120 V270 H132 V208 A22 22 0 0 0 88 208 V270 Z M90 100 H130 V140 H90 Z',
-		'cor-amarelo'  => 'M20 270 V160 H78 V98 H138 V34 H200 V270 H132 V208 H88 V270 Z M150 80 H182 V112 H150 Z',
-	);
-	$d = $formas[ $cor ] ?? $formas['cor-azul'];
+	$d = 'M20 40 H200 V270 H20 Z M118 118 H168 V168 H118 Z M92 270 V206 H128 V270 Z';
 	return '<svg class="terr-casa-svg" viewBox="0 0 240 270" aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg"><path class="casa" fill-rule="evenodd" d="' . esc_attr( $d ) . '"/></svg>';
 }
 

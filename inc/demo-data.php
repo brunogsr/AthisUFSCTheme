@@ -28,40 +28,40 @@ function athis_demo_dados() {
 			array(
 				'slug'    => 'frei-damiao',
 				'titulo'  => 'Comunidade Frei Damião',
-				'resumo'  => 'Um território vibrante focado em regularização urbana, infraestrutura, desenvolvimento de galpões comunitários e requalificação da escola local.',
+				'resumo'  => 'Uma comunidade vibrante focada em regularização urbana, infraestrutura, desenvolvimento de galpões comunitários e requalificação da escola local.',
 				'img'     => athis_unsplash( 'photo-1480714378408-67cf0d13bc1b' ),
 				'meta'    => array(
 					'localidade'  => 'Palhoça / SC',
 					'destaque_1'  => '👥 12 mil habitantes',
 					'destaque_2'  => '🗺️ 75 hectares',
-					'texto_botao' => 'Explorar território e frentes',
+					'texto_botao' => 'Conhecer a comunidade e as frentes',
 					'visual'      => 'azul',
 				),
 			),
 			array(
 				'slug'    => 'vidal-martins',
 				'titulo'  => 'Quilombo Vidal Martins',
-				'resumo'  => 'Território ancestral em mediação de conflito socioambiental com o Parque Estadual do Rio Vermelho. Foco em arquitetura vernacular e cartografia social.',
+				'resumo'  => 'Comunidade ancestral em mediação de conflito socioambiental com o Parque Estadual do Rio Vermelho. Foco em arquitetura vernacular e cartografia social.',
 				'img'     => athis_unsplash( 'photo-1544385561-5742eb55d040' ),
 				'meta'    => array(
 					'localidade'  => 'Florianópolis / SC',
 					'destaque_1'  => '👥 31 famílias',
 					'destaque_2'  => '🌳 Proteção Ambiental',
-					'texto_botao' => 'Explorar território e projetos',
+					'texto_botao' => 'Conhecer a comunidade e os projetos',
 					'visual'      => 'amarelo',
 				),
 			),
-			// Território FICTÍCIO, só para dar forma ao Atlas (não existe de verdade).
+			// Comunidade FICTÍCIA, só para dar forma às Comunidades atendidas (não existe de verdade).
 			array(
 				'slug'    => 'territorio-exemplo',
-				'titulo'  => 'Território Exemplo (fictício)',
-				'resumo'  => 'Território fictício, criado apenas para mostrar como um novo card aparece no Atlas. Pode ser apagado em Ferramentas > Dados de exemplo ATHIS.',
+				'titulo'  => 'Comunidade Exemplo (fictícia)',
+				'resumo'  => 'Comunidade fictícia, criada apenas para mostrar como um novo card aparece em Comunidades atendidas. Pode ser apagado em Ferramentas > Dados de exemplo ATHIS.',
 				'img'     => athis_unsplash( 'photo-1513694203232-719a280e022f' ),
 				'meta'    => array(
 					'localidade'  => 'Cidade / SC (fictício)',
 					'destaque_1'  => 'Dado ilustrativo',
 					'destaque_2'  => 'Apenas exemplo',
-					'texto_botao' => 'Explorar território',
+					'texto_botao' => 'Conhecer a comunidade',
 					'visual'      => 'vermelho',
 				),
 			),
@@ -95,10 +95,10 @@ function athis_demo_pagina() {
 	} elseif ( 'apagado' === $feito ) {
 		echo '<div class="notice notice-success"><p>Dados de exemplo removidos.</p></div>';
 	}
-	echo '<p>Cria 3 territórios (o último é fictício), 5 projetos e 4 itens de acervo baseados no protótipo, para apresentar o esboço. Nomes, números e imagens são ilustrativos.</p>';
-	echo '<p><strong>Atenção:</strong> "Carregar" apaga e recria tudo o que foi criado por este botão, inclusive textos que você tenha editado nesses itens. Para só acrescentar o território fictício, use "Adicionar só o território fictício extra".</p>';
+	echo '<p>Cria 3 comunidades (a última é fictícia), 5 projetos e 4 documentos baseados no protótipo, para apresentar o esboço. Nomes, números e imagens são ilustrativos.</p>';
+	echo '<p><strong>Atenção:</strong> "Carregar" apaga e recria tudo o que foi criado por este botão, inclusive textos que você tenha editado nesses itens. Para só acrescentar a comunidade fictícia, use "Adicionar só a comunidade fictícia extra".</p>';
 
-	foreach ( array( 'extra' => 'Adicionar só o território fictício extra', 'carregar' => 'Carregar dados de exemplo', 'apagar' => 'Apagar dados de exemplo' ) as $acao => $rotulo ) {
+	foreach ( array( 'extra' => 'Adicionar só a comunidade fictícia extra', 'carregar' => 'Carregar dados de exemplo', 'apagar' => 'Apagar dados de exemplo' ) as $acao => $rotulo ) {
 		echo '<form method="post" action="' . esc_url( admin_url( 'admin-post.php' ) ) . '" style="display:inline-block;margin-right:12px;">';
 		echo '<input type="hidden" name="action" value="athis_demo_' . esc_attr( $acao ) . '">';
 		wp_nonce_field( 'athis_demo_' . $acao );

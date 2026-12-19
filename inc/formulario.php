@@ -22,16 +22,16 @@ define( 'ATHIS_FORM_FOTO_MB', 5 );
 function athis_form_tipos() {
 	return array(
 		'territorio' => array(
-			'nome'     => 'Território',
-			'descricao' => 'Uma comunidade onde a UFSC atua. Ganha um card no Atlas e uma casa na rua do Ecossistema.',
+			'nome'     => 'Comunidade',
+			'descricao' => 'Uma comunidade onde a UFSC atua. Ganha um card em Comunidades atendidas e uma casa no Mapa de atuação.',
 			'cor'      => '#0096FF',
 			'foto'     => true,
 			'texto'    => true,
-			'titulo'   => array( 'Qual é o nome do território?', 'Ex.: Comunidade Frei Damião' ),
+			'titulo'   => array( 'Qual é o nome da comunidade?', 'Ex.: Comunidade Frei Damião' ),
 		),
 		'projeto'    => array(
 			'nome'     => 'Projeto',
-			'descricao' => 'Uma ação dentro de um território. Aparece na Vitrine de Experiências e vira uma janela na casa do território.',
+			'descricao' => 'Uma ação dentro de uma comunidade. Aparece em Projetos e ações e vira uma janela na casa da comunidade no Mapa de atuação.',
 			'cor'      => '#F5C800',
 			'foto'     => true,
 			'texto'    => true,
@@ -39,7 +39,7 @@ function athis_form_tipos() {
 		),
 		'acervo'     => array(
 			'nome'     => 'Documento',
-			'descricao' => 'Um relatório, TCC, cartilha ou outro material. Aparece na Biblioteca Integrada.',
+			'descricao' => 'Um relatório, TCC, cartilha ou outro material. Aparece na Biblioteca.',
 			'cor'      => '#00D200',
 			'foto'     => false,
 			'texto'    => false,
@@ -54,13 +54,13 @@ function athis_form_perguntas() {
 		'localidade'    => array( 'Em que cidade fica?', 'Ex.: Palhoça / SC' ),
 		'destaque_1'    => array( 'Um número ou fato de destaque', 'Ex.: 12 mil habitantes' ),
 		'destaque_2'    => array( 'Outro destaque (opcional)', 'Ex.: 75 hectares' ),
-		'texto_botao'   => array( 'O que o botão do card deve dizer? (opcional)', 'É o botão do card do território no Atlas, na página inicial. Se deixar em branco, o botão diz "Explorar território".' ),
-		'visual'        => array( 'Qual a cor da casa deste território?', 'Deixe em "Automática" e o site escolhe a próxima cor do logo.' ),
-		'subtitulo_texto' => array( 'Subtítulo abaixo do título (opcional)', 'Frase curta logo abaixo do título do texto, só na página do território. Ex.: Palhoça, Santa Catarina. Em branco, não aparece.' ),
-		'titulo_texto'  => array( 'Título acima do texto (opcional)', 'Aparece só na página do território, como título do texto completo. Não muda o card. Ex.: Sobre o território. Em branco, a página fica sem título.' ),
-		'territorio_id' => array( 'A qual território pertence?', 'Escolha na lista. Se o território ainda não existe, cadastre-o primeiro.' ),
+		'texto_botao'   => array( 'O que o botão do card deve dizer? (opcional)', 'É o botão do card da comunidade em Comunidades atendidas, na página inicial. Se deixar em branco, o botão diz "Conhecer a comunidade".' ),
+		'visual'        => array( 'Qual a cor da casa desta comunidade?', 'Deixe em "Automática" e o site escolhe a próxima cor do logo.' ),
+		'subtitulo_texto' => array( 'Subtítulo abaixo do título (opcional)', 'Frase curta logo abaixo do título do texto, só na página da comunidade. Ex.: Palhoça, Santa Catarina. Em branco, não aparece.' ),
+		'titulo_texto'  => array( 'Título acima do texto (opcional)', 'Aparece só na página da comunidade, como título do texto completo. Não muda o card. Ex.: Sobre a comunidade. Em branco, a página fica sem título.' ),
+		'territorio_id' => array( 'A qual comunidade pertence?', 'Escolha na lista. Se a comunidade ainda não existe, cadastre-a primeiro.' ),
 		'status'        => array( 'Em que fase está?', 'Escolha a fase atual do projeto.' ),
-		'texto_link'    => array( 'O que o link do card deve dizer?', 'É o link no fim do card do projeto, na Vitrine de Experiências (aparece na prévia do card). Ex.: Ver projeto completo.' ),
+		'texto_link'    => array( 'O que o link do card deve dizer?', 'É o link no fim do card do projeto, em Projetos e ações (aparece na prévia do card). Ex.: Ver projeto completo.' ),
 		'projeto_id'    => array( 'Está ligado a algum projeto? (opcional)', 'Se escolher, o documento também aparece na página do projeto.' ),
 		'tipo'          => array( 'Que tipo de documento é?', '' ),
 		'ano'           => array( 'Em que ano foi feito?', 'Ex.: 2025' ),
@@ -305,7 +305,7 @@ function athis_form_formulario( $tipo, $editando = null ) {
 		esc_attr( $t['cor'] ),
 		$foto_atual ? ' style="background-image:url(' . esc_url( $foto_atual ) . ')"' : '',
 		esc_html( $t['nome'] ),
-		'acervo' === $tipo ? '' : '<span class="athis-f-card-link" id="prev-link" data-padrao="' . ( 'projeto' === $tipo ? 'Ver projeto' : 'Explorar território' ) . '">' . ( 'projeto' === $tipo ? 'Ver projeto' : 'Explorar território' ) . ' →</span>',
+		'acervo' === $tipo ? '' : '<span class="athis-f-card-link" id="prev-link" data-padrao="' . ( 'projeto' === $tipo ? 'Ver projeto' : 'Conhecer a comunidade' ) . '">' . ( 'projeto' === $tipo ? 'Ver projeto' : 'Conhecer a comunidade' ) . ' →</span>',
 		'acervo' === $tipo ? '' : athis_form_previa_pagina( $tipo, $t, $foto_atual ) // phpcs:ignore WordPress.Security.EscapeOutput
 	);
 	echo '</div>';
@@ -322,7 +322,7 @@ function athis_form_previa_pagina( $tipo, $t, $foto = '' ) {
 	  <div class="pg" id="pg">
 	    <div class="pg-hero">
 	      <div>
-	        <div class="pg-back">← <?php echo $projeto ? 'Território' : 'Atlas de Territórios'; ?></div>
+	        <div class="pg-back">← <?php echo $projeto ? 'Comunidade' : 'Comunidades atendidas'; ?></div>
 	        <div class="pg-tag" id="pg-tag" data-padrao="<?php echo esc_attr( $t['nome'] ); ?>"><?php echo esc_html( $t['nome'] ); ?></div>
 	        <div class="pg-h1" id="pg-titulo">Título do conteúdo</div>
 	        <p class="pg-lead" id="pg-resumo">O resumo aparece aqui.</p>
@@ -334,7 +334,7 @@ function athis_form_previa_pagina( $tipo, $t, $foto = '' ) {
 	      <div class="pg-texto" id="pg-texto"></div>
 	      <div class="pg-lateral">
 	        <?php if ( $projeto ) : ?>
-	          <div class="pg-ficha"><small>Território</small><b id="pg-f1">—</b></div>
+	          <div class="pg-ficha"><small>Comunidade</small><b id="pg-f1">—</b></div>
 	          <div class="pg-ficha"><small>Fase</small><b id="pg-f2">—</b></div>
 	        <?php else : ?>
 	          <div class="pg-ficha"><small>Local</small><b id="pg-f1">—</b></div>
@@ -403,7 +403,7 @@ add_action( 'admin_post_athis_novo_conteudo', function () {
 	if ( 'territorio' !== $tipo ) {
 		$tid = absint( $_POST['athis_territorio_id'] ?? 0 );
 		if ( ! $tid || 'territorio' !== get_post_type( $tid ) ) {
-			$falha( 'Escolha a qual território o conteúdo pertence. Se ele ainda não existe, cadastre o território primeiro.' );
+			$falha( 'Escolha a qual comunidade o conteúdo pertence. Se ela ainda não existe, cadastre a comunidade primeiro.' );
 		}
 	}
 
@@ -586,9 +586,9 @@ function athis_form_estilo() {
 		.pg-tag { color: var(--c); font-weight: 700; font-size: 13px; letter-spacing: .06em; text-transform: uppercase; margin-bottom: 10px; }
 		.pg-h1 { font-size: 48px; line-height: 1.1; font-weight: 700; margin-bottom: 16px; overflow-wrap: anywhere; }
 		.pg-lead { margin: 0; font-size: 18px; line-height: 1.5; opacity: .92; overflow-wrap: anywhere; }
-		.pg-foto { aspect-ratio: 4 / 3; background: var(--c); clip-path: polygon(0 9%, 100% 0, 100% 100%, 0 100%); }
+		.pg-foto { aspect-ratio: 4 / 3; background: var(--c); }
 		.pg-foto img { width: 100%; height: 100%; object-fit: cover; display: block; }
-		.pg-roof { height: 50px; margin-top: -50px; background: #FFF9E4; clip-path: polygon(0 100%, 100% 100%, 100% 0); position: relative; }
+		.pg-roof { height: 50px; margin-top: -50px; background: #FFF9E4; position: relative; }
 		.pg-corpo { display: grid; grid-template-columns: 1fr 230px; gap: 40px; padding: 30px 50px 60px; align-items: start; }
 		.pg-lateral { display: flex; flex-direction: column; gap: 10px; }
 		.pg-ficha { background: #fff; border-left: 7px solid var(--c); border-radius: 4px 18px 4px 18px; padding: 12px 16px; box-shadow: 0 6px 14px -8px rgba(11,31,58,.35); }

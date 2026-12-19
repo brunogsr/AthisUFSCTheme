@@ -107,7 +107,7 @@ $demo_url = admin_url( 'tools.php?page=athis-demo' );
           <?php foreach ( $territorios as $t ) :
             $img   = athis_imagem_url( $t->ID, 'large' );
             $cor   = athis_cor_classe( $t );
-            $botao = athis_meta( $t->ID, 'texto_botao', 'Explorar território' );
+            $botao = athis_meta( $t->ID, 'texto_botao', 'Conhecer a comunidade' );
             ?>
             <div class="casa-w sobe">
               <article class="atlas-card vaza <?php echo esc_attr( $cor ); ?>">
@@ -127,19 +127,13 @@ $demo_url = admin_url( 'tools.php?page=athis-demo' );
                 </div>
               </article>
               <!-- O botão fica fora da casa (que é recortada) e cai exatamente no vão da "porta" -->
-              <a class="porta-cta" href="<?php echo esc_url( get_permalink( $t ) ); ?>"><?php echo esc_html( $botao ); ?> →</a>
+              <a class="porta-cta" href="<?php echo esc_url( get_permalink( $t ) ); ?>"><span class="porta-txt"><?php echo esc_html( $botao ); ?></span><span class="porta-seta" aria-hidden="true">→</span></a>
             </div>
           <?php endforeach; ?>
         <?php elseif ( current_user_can( 'manage_options' ) ) : ?>
-          <div class="empty-note">Nenhum território cadastrado ainda. Cadastre em <strong>Territórios &gt; Adicionar</strong> ou carregue exemplos em <a href="<?php echo esc_url( $demo_url ); ?>">Ferramentas &gt; Dados de exemplo ATHIS</a>.</div>
+          <div class="empty-note">Nenhuma comunidade cadastrada ainda. Cadastre em <strong>Comunidades &gt; Adicionar</strong> ou carregue exemplos em <a href="<?php echo esc_url( $demo_url ); ?>">Ferramentas &gt; Dados de exemplo ATHIS</a>.</div>
         <?php endif; ?>
 
-        <!-- NOVOS TERRITÓRIOS (EXPANSÃO): a "casa aberta" -->
-        <div class="atlas-expansion casa-aberta sobe">
-          <svg viewBox="0 0 200 190" aria-hidden="true" focusable="false"><path d="M10 186 V66 L100 12 L190 66 V186 Z" fill="none" stroke="currentColor" stroke-width="5" stroke-dasharray="14 10" stroke-linejoin="round"/><path d="M100 80 V132 M74 106 H126" stroke="currentColor" stroke-width="9"/></svg>
-          <h4><?php echo esc_html( athis_texto( 'atlas_exp_t' ) ); ?></h4>
-          <p><?php echo esc_html( athis_texto( 'atlas_exp_p' ) ); ?></p>
-        </div>
       </div>
     </div>
   </section>
@@ -153,7 +147,7 @@ $demo_url = admin_url( 'tools.php?page=athis-demo' );
         <p class="eco-legenda"><?php echo esc_html( athis_texto( 'eco_legenda' ) ); ?></p>
       </div>
 
-      <?php $colunas = count( $territorios ) + 1; ?>
+      <?php $colunas = count( $territorios ); ?>
       <div class="rua-eco" style="--cols:<?php echo (int) $colunas; ?>">
         <?php $col = 0; ?>
         <?php foreach ( $territorios as $t ) :
@@ -182,12 +176,6 @@ $demo_url = admin_url( 'tools.php?page=athis-demo' );
           </div>
         <?php endforeach; ?>
 
-        <!-- Lote livre: sempre cabe mais uma casa na rua -->
-        <div class="casa-e-aberta sobe" style="grid-column:<?php echo (int) $colunas; ?>" aria-hidden="true">
-          <svg viewBox="0 0 200 190" focusable="false"><path d="M10 186 V66 L100 12 L190 66 V186 Z" fill="none" stroke="currentColor" stroke-width="5" stroke-dasharray="14 10" stroke-linejoin="round"/><path d="M100 80 V132 M74 106 H126" stroke="currentColor" stroke-width="9"/></svg>
-        </div>
-        <div class="eco-rotulo" style="grid-column:<?php echo (int) $colunas; ?>"><h3>Próximo território</h3><p class="eco-vazio">Espaço aberto na rua.</p></div>
-
         <div class="eco-chao" aria-hidden="true"></div>
       </div>
     </div>
@@ -203,7 +191,7 @@ $demo_url = admin_url( 'tools.php?page=athis-demo' );
       </div>
 
       <div class="filter-bar" id="exp-filters">
-        <button class="filter-btn active" data-filter="all">Todos os Territórios</button>
+        <button class="filter-btn active" data-filter="all">Todas as comunidades</button>
         <?php foreach ( $territorios as $t ) : ?>
           <button class="filter-btn <?php echo esc_attr( athis_cor_classe( $t ) ); ?>" data-filter="<?php echo esc_attr( $t->post_name ); ?>"><?php echo esc_html( get_the_title( $t ) ); ?></button>
         <?php endforeach; ?>
@@ -250,7 +238,7 @@ $demo_url = admin_url( 'tools.php?page=athis-demo' );
             ) );
           endforeach; ?>
         <?php elseif ( current_user_can( 'manage_options' ) ) : ?>
-          <div class="empty-note">Nenhum item no acervo ainda. Use <strong>Acervo &gt; Adicionar</strong>.</div>
+          <div class="empty-note">Nenhum documento na biblioteca ainda. Use <strong>Biblioteca &gt; Adicionar</strong>.</div>
         <?php endif; ?>
       </div>
     </div>
