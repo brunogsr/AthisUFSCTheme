@@ -41,9 +41,10 @@ function athis_textos_campos() {
 		'atlas_sub'    => array( 'Início: Comunidades atendidas', 'Subtítulo', 'Comunidades parceiras onde a UFSC desenvolve frentes de atuação e projetos integrados de longo prazo.', 'area' ),
 
 		// Início: ecossistema
+		'eco_raiz'    => array( 'Início: Mapa de atuação', 'Rótulo no topo da árvore', 'Residência ATHIS UFSC', 'text' ),
 		'eco_titulo'  => array( 'Início: Mapa de atuação', 'Título', 'Mapa de atuação', 'text' ),
 		'eco_sub'     => array( 'Início: Mapa de atuação', 'Subtítulo', 'Os projetos de cada comunidade, lado a lado.', 'area' ),
-		'eco_legenda' => array( 'Início: Mapa de atuação', 'Legenda', 'Cada casa é uma comunidade e cada janela é um projeto: quanto mais projetos, mais alta a casa.', 'area' ),
+		'eco_legenda' => array( 'Início: Mapa de atuação', 'Legenda', 'Cada coluna é uma comunidade e as linhas levam aos projetos que desenvolvemos ali.', 'area' ),
 
 		// Início: projetos e biblioteca
 		'vit_tag'     => array( 'Início: Projetos e ações', 'Etiqueta e título, etiqueta', 'Projetos', 'text' ),

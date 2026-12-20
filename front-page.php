@@ -138,7 +138,7 @@ $demo_url = admin_url( 'tools.php?page=athis-demo' );
     </div>
   </section>
 
-  <!-- ECOSSISTEMA: a "rua do bairro". Cada casa é um território; a altura e as janelas vêm do número real de projetos dele -->
+  <!-- MAPA DE ATUAÇÃO: árvore em colunas. A Residência no topo, uma linha para cada comunidade e, abaixo dela, os projetos ligados por ramais -->
   <section class="eco">
     <div class="container">
       <div class="eco-cab sobe">
@@ -147,37 +147,40 @@ $demo_url = admin_url( 'tools.php?page=athis-demo' );
         <p class="eco-legenda"><?php echo esc_html( athis_texto( 'eco_legenda' ) ); ?></p>
       </div>
 
-      <?php $colunas = count( $territorios ); ?>
-      <div class="rua-eco" style="--cols:<?php echo (int) $colunas; ?>">
-        <?php $col = 0; ?>
-        <?php foreach ( $territorios as $t ) :
-          $col++;
-          $meus = array();
-          foreach ( $projetos as $p ) {
-            if ( (int) athis_meta( $p->ID, 'territorio_id' ) === $t->ID ) {
-              $meus[] = $p;
-            }
-          }
-          ?>
-          <div class="casa-e vaza sobe <?php echo esc_attr( athis_cor_classe( $t ) ); ?>" style="grid-column:<?php echo (int) $col; ?>; --n:<?php echo count( $meus ); ?>" aria-hidden="true">
-            <div class="janelas"><?php echo str_repeat( '<i></i>', count( $meus ) ); // phpcs:ignore WordPress.Security.EscapeOutput ?></div>
+      <?php if ( $territorios ) : ?>
+      <div class="arvore-wrap">
+        <div class="arvore">
+          <div class="arv-raiz"><?php echo esc_html( athis_texto( 'eco_raiz' ) ); ?></div>
+          <div class="arv-cols">
+            <?php foreach ( $territorios as $t ) :
+              $meus = array();
+              foreach ( $projetos as $p ) {
+                if ( (int) athis_meta( $p->ID, 'territorio_id' ) === $t->ID ) {
+                  $meus[] = $p;
+                }
+              }
+              $cidade = athis_meta( $t->ID, 'localidade' );
+              ?>
+              <div class="arv-col sobe <?php echo esc_attr( athis_cor_classe( $t ) ); ?>">
+                <div class="arv-com">
+                  <h3><a href="<?php echo esc_url( get_permalink( $t ) ); ?>"><?php echo esc_html( get_the_title( $t ) ); ?></a></h3>
+                  <?php if ( $cidade ) : ?><small><?php echo esc_html( $cidade ); ?></small><?php endif; ?>
+                </div>
+                <?php if ( $meus ) : ?>
+                  <ul class="arv-projs">
+                    <?php foreach ( $meus as $p ) : ?>
+                      <li><a href="<?php echo esc_url( get_permalink( $p ) ); ?>"><?php echo esc_html( get_the_title( $p ) ); ?></a><span><?php echo esc_html( athis_meta( $p->ID, 'status' ) ); ?></span></li>
+                    <?php endforeach; ?>
+                  </ul>
+                <?php else : ?>
+                  <p class="eco-vazio">Nenhum projeto ainda.</p>
+                <?php endif; ?>
+              </div>
+            <?php endforeach; ?>
           </div>
-          <div class="eco-rotulo <?php echo esc_attr( athis_cor_classe( $t ) ); ?>" style="grid-column:<?php echo (int) $col; ?>">
-            <h3><a href="<?php echo esc_url( get_permalink( $t ) ); ?>"><?php echo esc_html( get_the_title( $t ) ); ?></a></h3>
-            <?php if ( $meus ) : ?>
-              <ul>
-                <?php foreach ( $meus as $p ) : ?>
-                  <li><a href="<?php echo esc_url( get_permalink( $p ) ); ?>"><?php echo esc_html( get_the_title( $p ) ); ?></a> <span><?php echo esc_html( athis_meta( $p->ID, 'status' ) ); ?></span></li>
-                <?php endforeach; ?>
-              </ul>
-            <?php else : ?>
-              <p class="eco-vazio">Nenhum projeto ainda.</p>
-            <?php endif; ?>
-          </div>
-        <?php endforeach; ?>
-
-        <div class="eco-chao" aria-hidden="true"></div>
+        </div>
       </div>
+      <?php endif; ?>
     </div>
   </section>
 
