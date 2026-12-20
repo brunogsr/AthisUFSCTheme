@@ -45,13 +45,13 @@ function athis_textos_campos() {
 		'eco_sub'     => array( 'Início: Mapa de atuação', 'Subtítulo', 'Os projetos de cada comunidade, lado a lado.', 'area' ),
 		'eco_legenda' => array( 'Início: Mapa de atuação', 'Legenda', 'Cada casa é uma comunidade e cada janela é um projeto: quanto mais projetos, mais alta a casa.', 'area' ),
 
-		// Início: vitrine e biblioteca
-		'vit_tag'     => array( 'Início: Projetos e Biblioteca', 'Projetos, etiqueta', 'Projetos', 'text' ),
-		'vit_titulo'  => array( 'Início: Projetos e Biblioteca', 'Projetos, título', 'Projetos e ações', 'text' ),
-		'vit_sub'     => array( 'Início: Projetos e Biblioteca', 'Projetos, subtítulo', 'Filtre as obras, diagnósticos e projetos por comunidade.', 'area' ),
-		'lib_tag'     => array( 'Início: Projetos e Biblioteca', 'Biblioteca, etiqueta', 'Materiais', 'text' ),
-		'lib_titulo'  => array( 'Início: Projetos e Biblioteca', 'Biblioteca, título', 'Biblioteca', 'text' ),
-		'lib_sub'     => array( 'Início: Projetos e Biblioteca', 'Biblioteca, subtítulo', 'Acesse a produção acadêmica, diagnósticos e relatórios organizados por comunidade.', 'area' ),
+		// Início: projetos e biblioteca
+		'vit_tag'     => array( 'Início: Projetos e ações', 'Etiqueta e título, etiqueta', 'Projetos', 'text' ),
+		'vit_titulo'  => array( 'Início: Projetos e ações', 'Etiqueta e título, título', 'Projetos e ações', 'text' ),
+		'vit_sub'     => array( 'Início: Projetos e ações', 'Etiqueta e título, subtítulo', 'Filtre as obras, diagnósticos e projetos por comunidade.', 'area' ),
+		'lib_tag'     => array( 'Início: Biblioteca', 'Etiqueta', 'Materiais', 'text' ),
+		'lib_titulo'  => array( 'Início: Biblioteca', 'Título', 'Biblioteca', 'text' ),
+		'lib_sub'     => array( 'Início: Biblioteca', 'Subtítulo', 'Acesse a produção acadêmica, diagnósticos e relatórios organizados por comunidade.', 'area' ),
 
 		// Inscrições
 		'insc_lead'   => array( 'Inscrições', 'Texto abaixo do título', 'Escolha como quer participar do ATHIS UFSC. Cada opção abre um formulário do Google em uma nova aba.', 'area' ),
@@ -74,6 +74,16 @@ function athis_textos_campos() {
 	);
 }
 
+/* Modo prévia: só para quem edita, dentro da tela "Seções do site" (iframe com ?athis_previa=1).
+ * Cada texto sai marcado para o JavaScript da prévia trocá-lo ao vivo, sem salvar. */
+function athis_previa_ativa() {
+	static $ativa = null;
+	if ( null === $ativa ) {
+		$ativa = ! is_admin() && isset( $_GET['athis_previa'] ) && current_user_can( 'edit_others_posts' );
+	}
+	return $ativa;
+}
+
 /* Devolve o texto (já editado ou o padrão). Sem escape: no modelo use esc_html( athis_texto( 'x' ) ) */
 function athis_texto( $chave ) {
 	$campos = athis_textos_campos();
@@ -82,18 +92,99 @@ function athis_texto( $chave ) {
 	}
 	$salvos = get_option( 'athis_textos', array() );
 	$valor  = ( is_array( $salvos ) && isset( $salvos[ $chave ] ) ) ? trim( $salvos[ $chave ] ) : '';
-	return '' !== $valor ? $valor : $campos[ $chave ][2];
+	$valor  = '' !== $valor ? $valor : $campos[ $chave ][2];
+	// Marcadores invisíveis (caracteres privados) em volta do texto; o script da prévia os troca por <span>
+	if ( athis_previa_ativa() && 'html' !== $campos[ $chave ][3] ) {
+		return "\u{E000}" . $chave . "\u{E001}" . $valor . "\u{E002}";
+	}
+	return $valor;
 }
 
 /* Versão para campos "html": só permite <strong> e <em> */
 function athis_texto_html( $chave ) {
-	return wp_kses( athis_texto( $chave ), array( 'strong' => array(), 'em' => array() ) );
+	$html = wp_kses( athis_texto( $chave ), array( 'strong' => array(), 'em' => array() ) );
+	return athis_previa_ativa() ? '<span data-athis-t="' . esc_attr( $chave ) . '">' . $html . '</span>' : $html;
 }
+
+/* Na prévia: sem barra do admin e com o script que recebe os textos da tela de edição */
+add_action( 'wp', function () {
+	if ( athis_previa_ativa() ) {
+		show_admin_bar( false );
+	}
+} );
+
+add_action( 'wp_footer', function () {
+	if ( ! athis_previa_ativa() ) {
+		return;
+	}
+	?>
+	<style>[data-athis-t].athis-foco { outline: 3px solid #F5C800; outline-offset: 4px; }</style>
+	<script>
+	(function () {
+		// 1) Troca os marcadores por <span data-athis-t="chave">texto</span>
+		var re = /\uE000([a-z0-9_]+)\uE001([\s\S]*?)\uE002/g;
+		var walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+		var nos = [];
+		while (walker.nextNode()) { if (walker.currentNode.nodeValue.indexOf('\uE000') > -1) { nos.push(walker.currentNode); } }
+		nos.forEach(function (no) {
+			var txt = no.nodeValue, ult = 0, m, frag = document.createDocumentFragment();
+			re.lastIndex = 0;
+			while ((m = re.exec(txt))) {
+				frag.appendChild(document.createTextNode(txt.slice(ult, m.index)));
+				var sp = document.createElement('span');
+				sp.setAttribute('data-athis-t', m[1]);
+				sp.textContent = m[2];
+				frag.appendChild(sp);
+				ult = re.lastIndex;
+			}
+			frag.appendChild(document.createTextNode(txt.slice(ult)));
+			no.parentNode.replaceChild(frag, no);
+		});
+		// 2) Recebe as mensagens da tela de edição (só da mesma origem)
+		var foco = null;
+		window.addEventListener('message', function (e) {
+			if (e.origin !== window.location.origin || !e.data || !e.data.athis) { return; }
+			var d = e.data;
+			document.querySelectorAll('[data-athis-t="' + d.chave + '"]').forEach(function (el) {
+				if (typeof d.valor === 'string') {
+					if (d.html) { el.innerHTML = d.valor; } else { el.textContent = d.valor; }
+				}
+			});
+			if (d.semFoco) { window.dispatchEvent(new Event('resize')); return; }
+			if (foco) { foco.forEach(function (el) { el.classList.remove('athis-foco'); }); }
+			foco = document.querySelectorAll('[data-athis-t="' + d.chave + '"]');
+			foco.forEach(function (el) { el.classList.add('athis-foco'); });
+			if (foco[0]) { foco[0].scrollIntoView({ block: 'center', behavior: 'smooth' }); }
+			window.dispatchEvent(new Event('resize')); // reajusta botões que dependem do tamanho do texto
+		});
+		if (window.parent !== window) { window.parent.postMessage({ athisPronto: true }, window.location.origin); }
+	})();
+	</script>
+	<?php
+} );
 
 /* Tela no painel: Configurações > Textos do site */
 add_action( 'admin_menu', function () {
 	add_options_page( 'Textos do site', 'Textos do site', 'manage_options', 'athis-textos', 'athis_textos_tela' );
 } );
+
+/* Limpa um valor conforme o tipo do campo (usado na tela de Configurações e no formulário "Editar seção") */
+function athis_texto_limpar( $tipo, $v ) {
+	$v = is_string( $v ) ? $v : '';
+	if ( 'html' === $tipo ) {
+		return wp_kses( $v, array( 'strong' => array(), 'em' => array() ) );
+	}
+	return 'area' === $tipo ? sanitize_textarea_field( $v ) : sanitize_text_field( $v );
+}
+
+/* Desenha o campo (input ou textarea) de um texto; $valor vazio mostra o padrão como dica */
+function athis_texto_campo_html( $chave, $c, $valor ) {
+	if ( 'text' === $c[3] ) {
+		printf( '<input type="text" class="large-text" id="txt_%1$s" name="athis_textos[%1$s]" value="%2$s" placeholder="%3$s">', esc_attr( $chave ), esc_attr( $valor ), esc_attr( $c[2] ) );
+	} else {
+		printf( '<textarea class="large-text" rows="3" id="txt_%1$s" name="athis_textos[%1$s]" placeholder="%3$s">%2$s</textarea>', esc_attr( $chave ), esc_textarea( $valor ), esc_attr( $c[2] ) );
+	}
+}
 
 add_action( 'admin_init', function () {
 	register_setting( 'athis_textos_grupo', 'athis_textos', array(
@@ -101,14 +192,7 @@ add_action( 'admin_init', function () {
 		'sanitize_callback' => function ( $entrada ) {
 			$limpo = array();
 			foreach ( athis_textos_campos() as $chave => $c ) {
-				$v = isset( $entrada[ $chave ] ) ? ( is_string( $entrada[ $chave ] ) ? $entrada[ $chave ] : '' ) : '';
-				if ( 'html' === $c[3] ) {
-					$limpo[ $chave ] = wp_kses( $v, array( 'strong' => array(), 'em' => array() ) );
-				} elseif ( 'area' === $c[3] ) {
-					$limpo[ $chave ] = sanitize_textarea_field( $v );
-				} else {
-					$limpo[ $chave ] = sanitize_text_field( $v );
-				}
+				$limpo[ $chave ] = athis_texto_limpar( $c[3], $entrada[ $chave ] ?? '' );
 			}
 			return $limpo;
 		},
@@ -136,11 +220,7 @@ function athis_textos_tela() {
 		$salvos = get_option( 'athis_textos', array() );
 		$valor  = ( is_array( $salvos ) && isset( $salvos[ $chave ] ) ) ? $salvos[ $chave ] : '';
 		printf( '<tr><th scope="row"><label for="txt_%1$s">%2$s</label></th><td>', esc_attr( $chave ), esc_html( $c[1] ) );
-		if ( 'text' === $c[3] ) {
-			printf( '<input type="text" class="large-text" id="txt_%1$s" name="athis_textos[%1$s]" value="%2$s" placeholder="%3$s">', esc_attr( $chave ), esc_attr( $valor ), esc_attr( $c[2] ) );
-		} else {
-			printf( '<textarea class="large-text" rows="3" id="txt_%1$s" name="athis_textos[%1$s]" placeholder="%3$s">%2$s</textarea>', esc_attr( $chave ), esc_textarea( $valor ), esc_attr( $c[2] ) );
-		}
+		athis_texto_campo_html( $chave, $c, $valor );
 		echo '</td></tr>';
 	}
 	echo '</table>';

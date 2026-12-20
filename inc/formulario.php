@@ -1,4 +1,4 @@
-ou<?php
+<?php
 /**
  * Formulário guiado "Novo conteúdo ATHIS" (painel do WordPress).
  *
