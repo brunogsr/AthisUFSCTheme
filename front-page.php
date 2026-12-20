@@ -145,6 +145,17 @@ $demo_url = admin_url( 'tools.php?page=athis-demo' );
         <h2 class="section-title"><?php echo esc_html( athis_texto( 'eco_titulo' ) ); ?></h2>
         <p class="section-sub"><?php echo esc_html( athis_texto( 'eco_sub' ) ); ?></p>
         <p class="eco-legenda"><?php echo esc_html( athis_texto( 'eco_legenda' ) ); ?></p>
+        <?php if ( $territorios ) :
+          $n_com  = count( $territorios );
+          $n_proj = 0;
+          foreach ( $projetos as $p ) {
+            if ( in_array( (int) athis_meta( $p->ID, 'territorio_id' ), wp_list_pluck( $territorios, 'ID' ), true ) ) {
+              $n_proj++;
+            }
+          }
+          ?>
+          <p class="eco-resumo"><?php echo esc_html( $n_com . ( 1 === $n_com ? ' comunidade' : ' comunidades' ) . ' · ' . $n_proj . ( 1 === $n_proj ? ' projeto' : ' projetos' ) ); ?></p>
+        <?php endif; ?>
       </div>
 
       <?php if ( $territorios ) : ?>
@@ -165,6 +176,7 @@ $demo_url = admin_url( 'tools.php?page=athis-demo' );
                 <div class="arv-com">
                   <h3><a href="<?php echo esc_url( get_permalink( $t ) ); ?>"><?php echo esc_html( get_the_title( $t ) ); ?></a></h3>
                   <?php if ( $cidade ) : ?><small><?php echo esc_html( $cidade ); ?></small><?php endif; ?>
+                  <small class="arv-qtd"><?php echo esc_html( count( $meus ) . ( 1 === count( $meus ) ? ' projeto' : ' projetos' ) ); ?></small>
                 </div>
                 <?php if ( $meus ) : ?>
                   <ul class="arv-projs">
@@ -183,6 +195,8 @@ $demo_url = admin_url( 'tools.php?page=athis-demo' );
       <?php endif; ?>
     </div>
   </section>
+
+  <?php athis_sx_exibir( 'mapa' ); // seções extras criadas no painel ?>
 
   <!-- VITRINE DE EXPERIÊNCIAS (vem do tipo "Projeto"): cards de alturas diferentes, apoiados no chão -->
   <section id="experiencias" class="experiences">
@@ -215,6 +229,8 @@ $demo_url = admin_url( 'tools.php?page=athis-demo' );
     </div>
   </section>
 
+  <?php athis_sx_exibir( 'projetos' ); // seções extras criadas no painel ?>
+
   <!-- BIBLIOTECA (vem do tipo "Acervo"): bloco escuro recuado à esquerda, com telhado inclinado -->
   <section id="conhecimento" class="bloco library">
     <?php echo athis_casas_telhado(); // phpcs:ignore WordPress.Security.EscapeOutput ?>
@@ -246,5 +262,7 @@ $demo_url = admin_url( 'tools.php?page=athis-demo' );
       </div>
     </div>
   </section>
+
+  <?php athis_sx_exibir( 'biblioteca' ); // seções extras criadas no painel ?>
 
 <?php get_footer(); ?>

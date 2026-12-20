@@ -1,0 +1,570 @@
+<?php
+/**
+ * Seções extras: blocos novos da página inicial criados pelo painel (sem mexer em código).
+ *
+ * - Cada seção é uma "definição": formato, textos, cor, onde aparece e se está ativa.
+ * - Guardada em um tipo de conteúdo interno (athis_secao), que não tem página pública.
+ * - Formatos desta primeira versão (não geram itens): "texto com imagem" e "chamada com botão".
+ * - Ativar/desativar esconde a seção do site sem apagar nada (dá para reaproveitar depois).
+ * - Tela: Seções do site > Criar seções (com prévia ao vivo do bloco que está sendo editado).
+ */
+
+if ( ! defined( 'ABSPATH' ) ) {
+	exit;
+}
+
+const ATHIS_SX_PAGINA = 'athis-criar-secoes';
+
+add_action( 'init', function () {
+	register_post_type( 'athis_secao', array(
+		'labels'              => array( 'name' => 'Seções extras', 'singular_name' => 'Seção extra' ),
+		'public'              => false,
+		'show_ui'             => false,
+		'show_in_rest'        => false,
+		'exclude_from_search' => true,
+		'supports'            => array( 'title' ),
+	) );
+} );
+
+/* ------------------------------------------------------------------
+ * Opções fixas (formatos, cores, lugares na home)
+ * ---------------------------------------------------------------- */
+function athis_sx_formatos() {
+	return array(
+		'texto_imagem' => array(
+			'nome'  => 'Texto com imagem',
+			'ajuda' => 'Um texto de um lado e uma foto do outro. Serve para apresentar uma frente de trabalho, uma história ou um aviso longo.',
+		),
+		'chamada'      => array(
+			'nome'  => 'Chamada com botão',
+			'ajuda' => 'Uma faixa colorida com uma frase e um botão. Serve para convidar a pessoa a fazer algo (inscrever-se, baixar, conhecer).',
+		),
+	);
+}
+
+function athis_sx_cores() {
+	return array(
+		'cor-azul'     => 'Azul',
+		'cor-amarelo'  => 'Amarelo',
+		'cor-verde'    => 'Verde',
+		'cor-vermelho' => 'Vermelho',
+	);
+}
+
+function athis_sx_fundos() {
+	return array(
+		''       => 'Automático (cor suave no texto com imagem, branco na chamada)',
+		'tom'    => 'Cor suave (tom claro da cor escolhida)',
+		'branco' => 'Branco',
+		'escuro' => 'Azul escuro',
+	);
+}
+
+/* "Comunidades" e "Mapa de atuação" são um par: não há lugar entre os dois */
+function athis_sx_lugares() {
+	return array(
+		'mapa'        => 'Depois do "Mapa de atuação"',
+		'projetos'    => 'Depois de "Projetos"',
+		'biblioteca'  => 'No fim da página (depois da "Biblioteca")',
+	);
+}
+
+function athis_sx_padrao() {
+	return array(
+		'formato'   => 'texto_imagem',
+		'ativo'     => '1',
+		'titulo'    => '',
+		'etiqueta'  => '',
+		'texto'     => '',
+		'imagem_id' => 0,
+		'alt'       => '',
+		'lado'      => 'dir',
+		'botao'     => '',
+		'link'      => '',
+		'cor'       => 'cor-azul',
+		'fundo'     => '',
+		'onde'      => 'biblioteca',
+		'menu'      => '0',
+		'ordem'     => 10,
+	);
+}
+
+/* ------------------------------------------------------------------
+ * Leitura e limpeza dos dados
+ * ---------------------------------------------------------------- */
+
+/* Dados de uma seção salva (com os valores padrão nos campos que faltam) */
+function athis_sx_dados( $post ) {
+	$salvo = get_post_meta( $post->ID, '_athis_secao', true );
+	$d     = array_merge( athis_sx_padrao(), is_array( $salvo ) ? $salvo : array() );
+	if ( ! isset( athis_sx_lugares()[ $d['onde'] ] ) ) {
+		$d['onde'] = athis_sx_padrao()['onde']; // lugar que não existe mais: vai para o fim da página
+	}
+	$d['id']     = (int) $post->ID;
+	$d['titulo'] = $post->post_title;
+	$d['ordem']  = (int) $post->menu_order;
+	return $d;
+}
+
+/* Limpa o que veio do formulário: só valores permitidos, tamanhos limitados */
+function athis_sx_limpar( $in ) {
+	$p = athis_sx_padrao();
+	$d = array();
+
+	$d['formato'] = isset( $in['formato'], athis_sx_formatos()[ $in['formato'] ] ) ? $in['formato'] : $p['formato'];
+	$d['cor']     = isset( $in['cor'], athis_sx_cores()[ $in['cor'] ] ) ? $in['cor'] : $p['cor'];
+	$d['onde']    = isset( $in['onde'], athis_sx_lugares()[ $in['onde'] ] ) ? $in['onde'] : $p['onde'];
+	$d['fundo']   = ( isset( $in['fundo'] ) && isset( athis_sx_fundos()[ $in['fundo'] ] ) ) ? $in['fundo'] : '';
+	$d['lado']    = ( isset( $in['lado'] ) && 'esq' === $in['lado'] ) ? 'esq' : 'dir';
+	$d['ativo']   = ! empty( $in['ativo'] ) ? '1' : '0';
+	$d['menu']    = ! empty( $in['menu'] ) ? '1' : '0';
+
+	$d['titulo']   = mb_substr( sanitize_text_field( $in['titulo'] ?? '' ), 0, 120 );
+	$d['etiqueta'] = mb_substr( sanitize_text_field( $in['etiqueta'] ?? '' ), 0, 40 );
+	$d['texto']    = mb_substr( sanitize_textarea_field( $in['texto'] ?? '' ), 0, 800 );
+	$d['botao']    = mb_substr( sanitize_text_field( $in['botao'] ?? '' ), 0, 40 );
+	$d['alt']      = mb_substr( sanitize_text_field( $in['alt'] ?? '' ), 0, 160 );
+	$d['link']     = esc_url_raw( trim( $in['link'] ?? '' ) );
+	$d['ordem']    = max( 0, min( 999, (int) ( $in['ordem'] ?? $p['ordem'] ) ) );
+
+	// A imagem precisa ser mesmo uma imagem da biblioteca de mídia
+	$img = absint( $in['imagem_id'] ?? 0 );
+	$d['imagem_id'] = ( $img && wp_attachment_is_image( $img ) ) ? $img : 0;
+
+	return $d;
+}
+
+/* Todas as seções salvas, na ordem de exibição */
+function athis_sx_todas() {
+	static $cache = null;
+	if ( null === $cache ) {
+		$cache = array();
+		$posts = get_posts( array(
+			'post_type'      => 'athis_secao',
+			'post_status'    => 'publish',
+			'posts_per_page' => -1,
+			'orderby'        => array( 'menu_order' => 'ASC', 'ID' => 'ASC' ),
+		) );
+		foreach ( $posts as $p ) {
+			$cache[] = athis_sx_dados( $p );
+		}
+	}
+	return $cache;
+}
+
+/* Só as ativas (é o que o site público mostra) */
+function athis_sx_ativas() {
+	return array_values( array_filter( athis_sx_todas(), function ( $d ) {
+		return '1' === $d['ativo'];
+	} ) );
+}
+
+/* ------------------------------------------------------------------
+ * Desenho de uma seção (usado na página inicial e na prévia do painel)
+ * ---------------------------------------------------------------- */
+function athis_sx_html( $d, $previa = false ) {
+	$sobe   = $previa ? '' : ' sobe'; // a animação de entrada só vale no site de verdade
+	$titulo = '' !== $d['titulo'] ? $d['titulo'] : ( $previa ? 'Título da seção' : '' );
+	if ( '' === $titulo ) {
+		return '';
+	}
+	$id_html = $d['id'] ? 'secao-' . (int) $d['id'] : 'secao-nova';
+	// Fundo: automático = cor suave no texto com imagem e branco na chamada (a faixa já é colorida)
+	$fundo   = $d['fundo'] ? $d['fundo'] : ( 'chamada' === $d['formato'] ? 'branco' : 'tom' );
+	$faixa   = '<div class="secao-faixa" aria-hidden="true"></div>'; // separador padrão antes de toda seção nova
+	$etiqueta = $d['etiqueta'] ? '<span class="tag">' . esc_html( $d['etiqueta'] ) . '</span>' : '';
+	$texto    = $d['texto'] ? '<div class="secao-corpo"><p>' . nl2br( esc_html( $d['texto'] ) ) . '</p></div>' : '';
+
+	if ( 'chamada' === $d['formato'] ) {
+		$botao = ( $d['botao'] && $d['link'] )
+			? '<a class="btn secao-btn" href="' . esc_url( $d['link'] ) . '">' . esc_html( $d['botao'] ) . '</a>'
+			: ( $previa && $d['botao'] ? '<span class="btn secao-btn">' . esc_html( $d['botao'] ) . '</span>' : '' );
+		return '<section class="secao-extra secao-chamada fundo-' . esc_attr( $fundo ) . ' ' . esc_attr( $d['cor'] ) . '" id="' . esc_attr( $id_html ) . '" aria-labelledby="' . esc_attr( $id_html ) . '-t">' . $faixa . '<div class="container"><div class="secao-chamada-in' . $sobe . '"><div class="secao-chamada-txt">' . $etiqueta . '<h2 class="section-title" id="' . esc_attr( $id_html ) . '-t">' . esc_html( $titulo ) . '</h2>' . $texto . '</div>' . $botao . '</div></div></section>';
+	}
+
+	// Texto com imagem
+	$img = '';
+	if ( $d['imagem_id'] ) {
+		$img = '<figure class="secao-img' . $sobe . '">' . wp_get_attachment_image( $d['imagem_id'], 'large', false, array( 'alt' => $d['alt'], 'loading' => 'lazy' ) ) . '</figure>';
+	} elseif ( $previa ) {
+		$img = '<figure class="secao-img secao-img-vazia' . $sobe . '"><span>Imagem</span></figure>';
+	}
+	$classe = 'secao-grade' . ( 'esq' === $d['lado'] ? ' img-esq' : '' ) . ( $img ? '' : ' sem-img' );
+	return '<section class="secao-extra secao-texto-imagem fundo-' . esc_attr( $fundo ) . ' ' . esc_attr( $d['cor'] ) . '" id="' . esc_attr( $id_html ) . '" aria-labelledby="' . esc_attr( $id_html ) . '-t">' . $faixa . '<div class="container"><div class="' . esc_attr( $classe ) . '"><div class="secao-txt' . $sobe . '">' . $etiqueta . '<h2 class="section-title" id="' . esc_attr( $id_html ) . '-t">' . esc_html( $titulo ) . '</h2>' . $texto . '</div>' . $img . '</div></div></section>';
+}
+
+/* Mostra, na página inicial, as seções ativas que ficam depois de um certo bloco */
+function athis_sx_exibir( $onde ) {
+	foreach ( athis_sx_ativas() as $d ) {
+		if ( $d['onde'] === $onde ) {
+			echo athis_sx_html( $d ); // phpcs:ignore WordPress.Security.EscapeOutput -- montado com esc_* em athis_sx_html()
+		}
+	}
+}
+
+/* Seções ativas que pediram um link no menu */
+function athis_sx_menu() {
+	return array_values( array_filter( athis_sx_ativas(), function ( $d ) {
+		return '1' === $d['menu'] && '' !== $d['titulo'];
+	} ) );
+}
+
+/* ------------------------------------------------------------------
+ * Painel: Seções do site > Criar seções
+ * ---------------------------------------------------------------- */
+add_action( 'admin_menu', function () {
+	// O 1º item do submenu repete a tela principal com um nome mais claro
+	add_submenu_page( ATHIS_SECOES_PAGINA, 'Textos das seções', 'Textos das seções', 'edit_others_posts', ATHIS_SECOES_PAGINA, 'athis_secoes_tela' );
+	add_submenu_page( ATHIS_SECOES_PAGINA, 'Criar seções', 'Criar seções', 'edit_others_posts', ATHIS_SX_PAGINA, 'athis_sx_tela' );
+}, 20 );
+
+function athis_sx_url( $args = array() ) {
+	return add_query_arg( array_merge( array( 'page' => ATHIS_SX_PAGINA ), $args ), admin_url( 'admin.php' ) );
+}
+
+function athis_sx_url_acao( $acao, $id ) {
+	return wp_nonce_url(
+		add_query_arg( array( 'action' => 'athis_sx_acao', 'acao' => $acao, 'id' => $id ), admin_url( 'admin-post.php' ) ),
+		'athis_sx_' . $acao . '_' . $id
+	);
+}
+
+function athis_sx_tela() {
+	if ( ! current_user_can( 'edit_others_posts' ) ) {
+		return;
+	}
+	athis_sx_estilo();
+	$modo = isset( $_GET['modo'] ) ? sanitize_key( wp_unslash( $_GET['modo'] ) ) : '';
+	echo '<div class="wrap athis-sx">';
+	echo '<h1>Criar seções</h1>';
+
+	$msgs = array(
+		'salva'      => 'Seção salva.',
+		'ativada'    => 'Seção ativada: já aparece no site.',
+		'desativada' => 'Seção desativada: saiu do site, mas continua guardada aqui.',
+		'removida'   => 'Seção removida.',
+		'duplicada'  => 'Cópia criada, desativada. Ajuste os textos e ative quando quiser.',
+	);
+	$msg = isset( $_GET['msg'] ) ? sanitize_key( wp_unslash( $_GET['msg'] ) ) : '';
+	if ( isset( $msgs[ $msg ] ) ) {
+		echo '<div class="notice notice-success is-dismissible"><p>' . esc_html( $msgs[ $msg ] ) . '</p></div>';
+	}
+	if ( isset( $_GET['erro'] ) ) {
+		echo '<div class="notice notice-error"><p>Dê um título à seção para poder salvar.</p></div>';
+	}
+
+	if ( 'nova' === $modo ) {
+		athis_sx_formulario( array_merge( athis_sx_padrao(), array( 'id' => 0 ) ) );
+	} elseif ( 'editar' === $modo ) {
+		$post = get_post( absint( $_GET['id'] ?? 0 ) );
+		if ( $post && 'athis_secao' === $post->post_type ) {
+			athis_sx_formulario( athis_sx_dados( $post ) );
+		} else {
+			echo '<p>Seção não encontrada. <a href="' . esc_url( athis_sx_url() ) . '">Voltar à lista</a>.</p>';
+		}
+	} else {
+		athis_sx_lista();
+	}
+	echo '</div>';
+}
+
+function athis_sx_lista() {
+	$todas = athis_sx_todas();
+	echo '<p>Crie blocos novos para a página inicial sem mexer em código. Uma seção <strong>desativada</strong> some do site mas fica guardada, para ser reaproveitada (por exemplo, um evento que se repete todo ano). Para textos que já existem no site (títulos e legendas), use <a href="' . esc_url( admin_url( 'admin.php?page=' . ATHIS_SECOES_PAGINA ) ) . '">Textos das seções</a>.</p>';
+	echo '<p><a class="button button-primary" href="' . esc_url( athis_sx_url( array( 'modo' => 'nova' ) ) ) . '">+ Nova seção</a></p>';
+
+	if ( ! $todas ) {
+		echo '<p class="description">Nenhuma seção criada ainda.</p>';
+		return;
+	}
+	$formatos = athis_sx_formatos();
+	$lugares  = athis_sx_lugares();
+	echo '<table class="widefat striped athis-sx-tabela"><thead><tr><th>Seção</th><th>Formato</th><th>Onde aparece</th><th>Situação</th><th>Ações</th></tr></thead><tbody>';
+	foreach ( $todas as $d ) {
+		$ativa = '1' === $d['ativo'];
+		printf(
+			'<tr class="%s"><td><strong><a href="%s">%s</a></strong></td><td>%s</td><td>%s</td><td><span class="athis-sx-sit %s">%s</span></td><td class="athis-sx-acoes"><a href="%s">Editar</a> · <a href="%s">%s</a> · <a href="%s">Duplicar</a> · <a href="%s" class="athis-sx-remover" data-titulo="%s">Remover</a></td></tr>',
+			$ativa ? '' : 'inativa',
+			esc_url( athis_sx_url( array( 'modo' => 'editar', 'id' => $d['id'] ) ) ),
+			esc_html( $d['titulo'] ),
+			esc_html( $formatos[ $d['formato'] ]['nome'] ?? $d['formato'] ),
+			esc_html( $lugares[ $d['onde'] ] ?? '' ),
+			$ativa ? 'on' : 'off',
+			$ativa ? 'Ativa' : 'Inativa',
+			esc_url( athis_sx_url( array( 'modo' => 'editar', 'id' => $d['id'] ) ) ),
+			esc_url( athis_sx_url_acao( $ativa ? 'desativar' : 'ativar', $d['id'] ) ),
+			$ativa ? 'Desativar' : 'Ativar',
+			esc_url( athis_sx_url_acao( 'duplicar', $d['id'] ) ),
+			esc_url( athis_sx_url_acao( 'remover', $d['id'] ) ),
+			esc_attr( $d['titulo'] )
+		);
+	}
+	echo '</tbody></table>';
+	?>
+	<script>
+	document.querySelectorAll('.athis-sx-remover').forEach(function (a) {
+		a.addEventListener('click', function (e) {
+			if (!confirm('Remover a seção "' + a.getAttribute('data-titulo') + '" de vez? Para só tirar do site, use Desativar.')) { e.preventDefault(); }
+		});
+	});
+	</script>
+	<?php
+}
+
+/* Uma linha do formulário: aparece só nos formatos indicados */
+function athis_sx_linha( $rotulo, $campo, $formatos = '', $ajuda = '' ) {
+	echo '<p class="athis-sx-campo"' . ( $formatos ? ' data-formatos="' . esc_attr( $formatos ) . '"' : '' ) . '><label><strong>' . esc_html( $rotulo ) . '</strong>';
+	echo $campo; // phpcs:ignore WordPress.Security.EscapeOutput -- montado com esc_* pelo chamador
+	echo '</label>';
+	if ( $ajuda ) {
+		echo '<span class="description">' . esc_html( $ajuda ) . '</span>';
+	}
+	echo '</p>';
+}
+
+function athis_sx_formulario( $d ) {
+	wp_enqueue_media();
+	$formatos = athis_sx_formatos();
+	$img_url  = $d['imagem_id'] ? wp_get_attachment_image_url( $d['imagem_id'], 'medium' ) : '';
+
+	echo '<p><a href="' . esc_url( athis_sx_url() ) . '">&larr; Voltar à lista</a></p>';
+	echo '<div class="athis-sx-colunas">';
+	echo '<form class="athis-sx-form" id="athis-sx-form" method="post" action="' . esc_url( admin_url( 'admin-post.php' ) ) . '">';
+	echo '<input type="hidden" name="action" value="athis_sx_salvar"><input type="hidden" name="id" value="' . (int) $d['id'] . '">';
+	wp_nonce_field( 'athis_sx_salvar' );
+
+	// Formato
+	$opts = '';
+	foreach ( $formatos as $chave => $f ) {
+		$opts .= '<option value="' . esc_attr( $chave ) . '"' . selected( $d['formato'], $chave, false ) . '>' . esc_html( $f['nome'] ) . '</option>';
+	}
+	athis_sx_linha( 'Formato', '<select name="d[formato]" id="athis-sx-formato">' . $opts . '</select>' );
+	echo '<p class="description" id="athis-sx-formato-ajuda"></p>';
+
+	athis_sx_linha( 'Etiqueta (opcional)', '<input type="text" name="d[etiqueta]" maxlength="40" class="widefat" value="' . esc_attr( $d['etiqueta'] ) . '">', '', 'Palavra curta acima do título. Ex.: "Evento anual".' );
+	athis_sx_linha( 'Título', '<input type="text" name="d[titulo]" maxlength="120" class="widefat" required value="' . esc_attr( $d['titulo'] ) . '">' );
+	athis_sx_linha( 'Texto', '<textarea name="d[texto]" rows="5" maxlength="800" class="widefat">' . esc_textarea( $d['texto'] ) . '</textarea>', '', 'Até 800 caracteres. Linha em branco separa parágrafos.' );
+
+	// Imagem (formato texto com imagem)
+	echo '<div class="athis-sx-campo" data-formatos="texto_imagem"><strong>Imagem</strong>';
+	echo '<input type="hidden" name="d[imagem_id]" id="athis-sx-img-id" value="' . (int) $d['imagem_id'] . '">';
+	echo '<div id="athis-sx-img-previa">' . ( $img_url ? '<img src="' . esc_url( $img_url ) . '" alt="">' : '' ) . '</div>';
+	echo '<button type="button" class="button" id="athis-sx-img-escolher">Escolher imagem</button> <button type="button" class="button-link" id="athis-sx-img-tirar"' . ( $d['imagem_id'] ? '' : ' hidden' ) . '>Remover imagem</button></div>';
+	athis_sx_linha( 'Descrição da imagem', '<input type="text" name="d[alt]" maxlength="160" class="widefat" value="' . esc_attr( $d['alt'] ) . '">', 'texto_imagem', 'Frase curta que descreve a foto para quem não consegue vê-la (leitores de tela).' );
+	athis_sx_linha( 'Lado da imagem', '<select name="d[lado]"><option value="dir"' . selected( $d['lado'], 'dir', false ) . '>Direita</option><option value="esq"' . selected( $d['lado'], 'esq', false ) . '>Esquerda</option></select>', 'texto_imagem' );
+
+	// Botão (formato chamada)
+	athis_sx_linha( 'Texto do botão', '<input type="text" name="d[botao]" maxlength="40" class="widefat" value="' . esc_attr( $d['botao'] ) . '">', 'chamada', 'Ex.: "Quero participar".' );
+	athis_sx_linha( 'Link do botão', '<input type="url" name="d[link]" class="widefat" placeholder="https://..." value="' . esc_attr( $d['link'] ) . '">', 'chamada', 'Sem link, o botão não aparece no site.' );
+
+	// Aparência e lugar
+	$cores = '';
+	foreach ( athis_sx_cores() as $chave => $nome ) {
+		$cores .= '<option value="' . esc_attr( $chave ) . '"' . selected( $d['cor'], $chave, false ) . '>' . esc_html( $nome ) . '</option>';
+	}
+	athis_sx_linha( 'Cor', '<select name="d[cor]">' . $cores . '</select>' );
+	$fundos = '';
+	foreach ( athis_sx_fundos() as $chave => $nome ) {
+		$fundos .= '<option value="' . esc_attr( $chave ) . '"' . selected( $d['fundo'], $chave, false ) . '>' . esc_html( $nome ) . '</option>';
+	}
+	athis_sx_linha( 'Fundo da seção', '<select name="d[fundo]">' . $fundos . '</select>' );
+	$lugares = '';
+	foreach ( athis_sx_lugares() as $chave => $nome ) {
+		$lugares .= '<option value="' . esc_attr( $chave ) . '"' . selected( $d['onde'], $chave, false ) . '>' . esc_html( $nome ) . '</option>';
+	}
+	athis_sx_linha( 'Onde aparece na página inicial', '<select name="d[onde]">' . $lugares . '</select>' );
+	athis_sx_linha( 'Ordem', '<input type="number" name="d[ordem]" min="0" max="999" value="' . (int) $d['ordem'] . '" class="small-text">', '', 'Se duas seções ficam no mesmo lugar, a de número menor aparece primeiro.' );
+	echo '<p><label><input type="checkbox" name="d[menu]" value="1"' . checked( $d['menu'], '1', false ) . '> Mostrar um link para esta seção no menu do site</label></p>';
+	echo '<p><label><input type="checkbox" name="d[ativo]" value="1"' . checked( $d['ativo'], '1', false ) . '> <strong>Seção ativa</strong> (aparece no site)</label></p>';
+
+	submit_button( $d['id'] ? 'Salvar seção' : 'Criar seção' );
+	echo '</form>';
+
+	echo '<div class="athis-sx-previa"><h3>Prévia ao vivo</h3><p class="description">É assim que a seção aparece no site. Atualiza enquanto você digita, mas só vale depois de salvar.</p>';
+	echo '<div class="athis-sx-frame" id="athis-sx-frame"><iframe id="athis-sx-iframe" title="Prévia da seção" scrolling="no"></iframe></div></div>';
+	echo '</div>';
+	athis_sx_script( wp_create_nonce( 'athis_sx_previa' ), wp_list_pluck( $formatos, 'ajuda' ) );
+}
+
+function athis_sx_estilo() {
+	?>
+	<style>
+		.athis-sx-tabela { max-width: 1100px; }
+		.athis-sx-tabela tr.inativa td { color: #787c82; }
+		.athis-sx-tabela tr.inativa td strong a { color: #787c82; }
+		.athis-sx-sit { display: inline-block; padding: 2px 8px; font-size: 12px; font-weight: 600; border-radius: 2px; }
+		.athis-sx-sit.on { background: #d5f0d5; color: #0a5c0a; }
+		.athis-sx-sit.off { background: #e0e3e7; color: #50575e; }
+		.athis-sx-colunas { display: grid; grid-template-columns: minmax(320px, 460px) minmax(0, 1fr); gap: 24px; align-items: start; }
+		.athis-sx-campo { margin: 14px 0; }
+		.athis-sx-campo label { display: block; }
+		.athis-sx-campo label > strong, .athis-sx-campo > strong { display: block; margin-bottom: 4px; }
+		.athis-sx-campo .description { display: block; margin-top: 3px; }
+		#athis-sx-img-previa img { max-width: 220px; height: auto; display: block; margin: 6px 0; border: 1px solid #c3c8cf; }
+		.athis-sx-previa { position: sticky; top: 42px; }
+		.athis-sx-previa h3 { margin: 0 0 4px; }
+		.athis-sx-frame { position: relative; overflow: hidden; border: 1px solid #c3c8cf; border-radius: 4px; background: #FFF9E4; }
+		.athis-sx-frame iframe { width: 1200px; border: 0; transform-origin: 0 0; background: #FFF9E4; display: block; }
+		@media (max-width: 1100px) { .athis-sx-colunas { grid-template-columns: 1fr; } .athis-sx-previa { position: static; } }
+	</style>
+	<?php
+}
+
+function athis_sx_script( $nonce, $ajudas ) {
+	?>
+	<script>
+	(function () {
+		var form = document.getElementById('athis-sx-form'), iframe = document.getElementById('athis-sx-iframe'), box = document.getElementById('athis-sx-frame');
+		var formato = document.getElementById('athis-sx-formato'), ajudaEl = document.getElementById('athis-sx-formato-ajuda');
+		var ajudas = <?php echo wp_json_encode( $ajudas ); ?>, LARG = 1200, tempo = null;
+
+		// Mostra só os campos do formato escolhido
+		var aplicaFormato = function () {
+			ajudaEl.textContent = ajudas[formato.value] || '';
+			form.querySelectorAll('[data-formatos]').forEach(function (el) {
+				el.hidden = el.getAttribute('data-formatos').split(' ').indexOf(formato.value) === -1;
+			});
+		};
+
+		// Ajusta o tamanho do iframe (1200px de largura, reduzido para caber na coluna)
+		var ajusta = function () {
+			var s = box.clientWidth / LARG, doc = iframe.contentDocument;
+			var alt = doc && doc.documentElement ? Math.max(180, doc.documentElement.scrollHeight) : 400;
+			iframe.style.height = alt + 'px';
+			iframe.style.transform = 'scale(' + s + ')';
+			box.style.height = Math.round(alt * s) + 'px';
+		};
+		iframe.addEventListener('load', ajusta);
+		window.addEventListener('resize', ajusta);
+
+		var atualiza = function () {
+			var dados = new FormData(form);
+			dados.set('action', 'athis_sx_previa');
+			dados.set('_ajax_nonce', <?php echo wp_json_encode( $nonce ); ?>);
+			fetch(ajaxurl, { method: 'POST', body: dados, credentials: 'same-origin' })
+				.then(function (r) { return r.text(); })
+				.then(function (html) { iframe.srcdoc = html; });
+		};
+		var agenda = function () { clearTimeout(tempo); tempo = setTimeout(atualiza, 350); };
+		form.addEventListener('input', agenda);
+		form.addEventListener('change', function () { aplicaFormato(); agenda(); });
+
+		// Escolha de imagem pela biblioteca de mídia do WordPress
+		var idImg = document.getElementById('athis-sx-img-id'), previa = document.getElementById('athis-sx-img-previa'), tirar = document.getElementById('athis-sx-img-tirar'), quadro = null;
+		document.getElementById('athis-sx-img-escolher').addEventListener('click', function () {
+			if (!quadro) {
+				quadro = wp.media({ title: 'Escolher imagem', button: { text: 'Usar esta imagem' }, library: { type: 'image' }, multiple: false });
+				quadro.on('select', function () {
+					var a = quadro.state().get('selection').first().toJSON();
+					idImg.value = a.id;
+					var url = (a.sizes && a.sizes.medium) ? a.sizes.medium.url : a.url;
+					previa.innerHTML = '';
+					var im = document.createElement('img'); im.src = url; im.alt = ''; previa.appendChild(im);
+					tirar.hidden = false;
+					agenda();
+				});
+			}
+			quadro.open();
+		});
+		tirar.addEventListener('click', function () { idImg.value = ''; previa.innerHTML = ''; tirar.hidden = true; agenda(); });
+
+		aplicaFormato();
+		atualiza();
+	})();
+	</script>
+	<?php
+}
+
+/* Prévia: devolve uma página mínima com o CSS do tema e a seção montada com o que está no formulário */
+add_action( 'wp_ajax_athis_sx_previa', function () {
+	check_ajax_referer( 'athis_sx_previa' );
+	if ( ! current_user_can( 'edit_others_posts' ) ) {
+		wp_die( '', '', 403 );
+	}
+	$d       = athis_sx_limpar( isset( $_POST['d'] ) && is_array( $_POST['d'] ) ? wp_unslash( $_POST['d'] ) : array() );
+	$d['id'] = 0;
+	header( 'Content-Type: text/html; charset=utf-8' );
+	echo '<!DOCTYPE html><html lang="pt-BR"><head><meta charset="utf-8">';
+	echo '<link rel="stylesheet" href="' . esc_url( athis_fonte_url() ) . '">';
+	echo '<link rel="stylesheet" href="' . esc_url( get_stylesheet_uri() . '?ver=' . ATHIS_VERSION ) . '">';
+	echo '<style>body{margin:0}</style></head><body>';
+	echo athis_sx_html( $d, true ); // phpcs:ignore WordPress.Security.EscapeOutput -- montado com esc_* em athis_sx_html()
+	echo '</body></html>';
+	wp_die();
+} );
+
+/* ------------------------------------------------------------------
+ * Salvar e ações (ativar, desativar, duplicar, remover)
+ * ---------------------------------------------------------------- */
+add_action( 'admin_post_athis_sx_salvar', function () {
+	check_admin_referer( 'athis_sx_salvar' );
+	if ( ! current_user_can( 'edit_others_posts' ) ) {
+		wp_die( 'Sem permissão.', 403 );
+	}
+	$id = absint( $_POST['id'] ?? 0 );
+	$d  = athis_sx_limpar( isset( $_POST['d'] ) && is_array( $_POST['d'] ) ? wp_unslash( $_POST['d'] ) : array() );
+	if ( '' === $d['titulo'] ) {
+		wp_safe_redirect( athis_sx_url( $id ? array( 'modo' => 'editar', 'id' => $id, 'erro' => 1 ) : array( 'modo' => 'nova', 'erro' => 1 ) ) );
+		exit;
+	}
+	$args = array(
+		'post_type'   => 'athis_secao',
+		'post_status' => 'publish',
+		'post_title'  => wp_slash( $d['titulo'] ),
+		'menu_order'  => $d['ordem'],
+	);
+	$existente = $id ? get_post( $id ) : null;
+	if ( $existente && 'athis_secao' === $existente->post_type ) {
+		$args['ID'] = $id;
+		wp_update_post( $args );
+	} else {
+		$id = wp_insert_post( $args );
+	}
+	if ( $id && ! is_wp_error( $id ) ) {
+		unset( $d['titulo'], $d['ordem'] ); // título e ordem ficam no próprio post
+		update_post_meta( $id, '_athis_secao', wp_slash( $d ) );
+	}
+	wp_safe_redirect( athis_sx_url( array( 'msg' => 'salva' ) ) );
+	exit;
+} );
+
+add_action( 'admin_post_athis_sx_acao', function () {
+	$acao = sanitize_key( wp_unslash( $_GET['acao'] ?? '' ) );
+	$id   = absint( $_GET['id'] ?? 0 );
+	check_admin_referer( 'athis_sx_' . $acao . '_' . $id );
+	if ( ! current_user_can( 'edit_others_posts' ) ) {
+		wp_die( 'Sem permissão.', 403 );
+	}
+	$post = get_post( $id );
+	if ( ! $post || 'athis_secao' !== $post->post_type ) {
+		wp_safe_redirect( athis_sx_url() );
+		exit;
+	}
+	$d = athis_sx_dados( $post );
+
+	if ( 'ativar' === $acao || 'desativar' === $acao ) {
+		$d['ativo'] = ( 'ativar' === $acao ) ? '1' : '0';
+		update_post_meta( $id, '_athis_secao', wp_slash( array_diff_key( $d, array( 'id' => 1, 'titulo' => 1, 'ordem' => 1 ) ) ) );
+		$msg = ( 'ativar' === $acao ) ? 'ativada' : 'desativada';
+	} elseif ( 'duplicar' === $acao ) {
+		$novo = wp_insert_post( array(
+			'post_type'   => 'athis_secao',
+			'post_status' => 'publish',
+			'post_title'  => wp_slash( $d['titulo'] . ' (cópia)' ),
+			'menu_order'  => $post->menu_order,
+		) );
+		if ( $novo && ! is_wp_error( $novo ) ) {
+			$d['ativo'] = '0'; // a cópia nasce desativada, para ser ajustada antes de aparecer
+			update_post_meta( $novo, '_athis_secao', wp_slash( array_diff_key( $d, array( 'id' => 1, 'titulo' => 1, 'ordem' => 1 ) ) ) );
+		}
+		$msg = 'duplicada';
+	} elseif ( 'remover' === $acao ) {
+		wp_delete_post( $id, true );
+		$msg = 'removida';
+	} else {
+		wp_safe_redirect( athis_sx_url() );
+		exit;
+	}
+	wp_safe_redirect( athis_sx_url( array( 'msg' => $msg ) ) );
+	exit;
+} );

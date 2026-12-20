@@ -282,7 +282,9 @@ a:focus-visible, button:focus-visible { outline: 3px solid var(--focus); outline
    os projetos pendem da comunidade por ramais. Só retângulos e linhas.
    ========================================================== */
 .eco { position: relative; padding: 1.875rem 0; }
-.eco-legenda { font-size: 0.9rem; color: var(--text-lt); max-width: 35rem; margin-top: -2rem; }
+.eco-legenda { font-size: 0.9rem; color: var(--text-lt); max-width: 40rem; margin-top: -2rem; }
+.eco-resumo { margin-top: 0.8rem; font-size: 0.8rem; font-weight: 800; letter-spacing: 0.08em; text-transform: uppercase; color: var(--ink); }
+.arv-com .arv-qtd { color: var(--ink); }
 .arvore-wrap { margin-top: 2.75rem; overflow-x: auto; padding-bottom: 1rem; }
 .arvore { --linha: rgba(11, 31, 58, 0.45); --gap: 1.5rem; display: flex; flex-direction: column; align-items: center; width: max-content; min-width: 100%; }
 .arv-raiz { position: relative; padding: 0.9rem 2rem 1.1rem; background: var(--ink); color: var(--white); font-family: var(--font-titulo); font-weight: 700; font-size: 1.2rem; text-align: center; }
@@ -769,3 +771,39 @@ a.insc-btn:hover { transform: translateY(-2px); box-shadow: var(--shadow-md); }
 }
 /* Subtítulo do texto (página do território) */
 .post-subtitulo { max-width: 46rem; margin: -0.5rem 0 1.5rem; font-size: 1.25rem; font-weight: 500; line-height: 1.4; color: var(--text-lt); }
+
+/* ---- Seções extras (criadas no painel: Seções do site > Criar seções) ---- */
+.secao-extra { position: relative; padding: 4.5rem 0 5rem; background: var(--bg-secao, var(--paper)); }
+.secao-extra.fundo-tom { --bg-secao: var(--c-claro); }
+.secao-extra.fundo-branco { --bg-secao: var(--white); }
+.secao-extra.fundo-escuro { --bg-secao: var(--ink); }
+.secao-extra:has(+ .library) { padding-bottom: 10rem; } /* a Biblioteca desenha as casinhas do telhado por cima da seção anterior */
+.secao-faixa { position: absolute; top: 0; left: 0; right: 0; height: 0.5rem; background: var(--faixa); } /* separador padrão antes de cada seção nova */
+.secao-extra .section-title::after { content: ''; display: block; width: 4rem; height: 0.375rem; margin-top: 0.75rem; background: var(--c-casa); }
+.secao-chamada .section-title::after { display: none; }
+.secao-grade { display: grid; grid-template-columns: 1fr 1fr; gap: 4rem; align-items: center; }
+.secao-grade.sem-img { grid-template-columns: minmax(0, 46rem); }
+.secao-grade.img-esq .secao-img { order: -1; }
+.secao-corpo { max-width: 38rem; font-size: 1.125rem; line-height: 1.7; color: var(--text); }
+.secao-corpo p + p { margin-top: 0.8rem; }
+.secao-img { position: relative; isolation: isolate; margin: 0; }
+.secao-img::before { content: ''; position: absolute; z-index: -1; inset: 1.25rem -1.25rem -1.25rem 1.25rem; background: var(--c-casa); } /* bloco de cor deslocado atrás da foto */
+.secao-grade.img-esq .secao-img::before { inset: 1.25rem 1.25rem -1.25rem -1.25rem; }
+.secao-img img { display: block; width: 100%; height: auto; aspect-ratio: 4 / 3; object-fit: cover; background: var(--white); }
+.secao-img-vazia { display: flex; align-items: center; justify-content: center; aspect-ratio: 4 / 3; background: var(--white); color: var(--text-lt); font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; font-size: 0.8rem; }
+.secao-texto-imagem.fundo-escuro .section-title, .secao-texto-imagem.fundo-escuro .tag, .secao-texto-imagem.fundo-escuro .secao-corpo { color: var(--white); }
+.secao-chamada-in { display: flex; align-items: center; justify-content: space-between; gap: 2rem; padding: 3rem; background: var(--c-casa); color: var(--c-txt); }
+.secao-chamada .section-title, .secao-chamada .tag { color: inherit; }
+.secao-chamada .section-title { margin-bottom: 0.5rem; font-size: 2rem; }
+.secao-chamada .secao-corpo { color: inherit; }
+.secao-chamada-txt { min-width: 0; }
+.secao-btn { flex: none; background: var(--white); color: var(--ink); border: 2px solid var(--ink); border-radius: 0; }
+a.secao-btn:hover { background: var(--ink); color: var(--white); }
+@media (max-width: 768px) {
+	.secao-extra { padding: 3.5rem 0 3.75rem; }
+	.secao-grade { grid-template-columns: 1fr; gap: 2rem; }
+	.secao-grade.img-esq .secao-img { order: 0; }
+	.secao-img::before, .secao-grade.img-esq .secao-img::before { inset: 0.75rem -0.5rem -0.75rem 0.5rem; }
+	.secao-chamada-in { flex-direction: column; align-items: stretch; padding: 1.75rem 1.25rem; }
+	.secao-btn { align-self: flex-start; }
+}

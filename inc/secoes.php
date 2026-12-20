@@ -36,9 +36,7 @@ function athis_secoes() {
 			$onde = 'Todas as páginas';
 			$url  = home_url( '/' );
 		} else {
-			$nome = 'Instrução do formulário';
-			$onde = 'Painel (Novo conteúdo)';
-			$url  = '';
+			continue;
 		}
 		$lista[ $slug ] = array( 'nome' => $nome, 'onde' => $onde, 'url' => $url );
 	}

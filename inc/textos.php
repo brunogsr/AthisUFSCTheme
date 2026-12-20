@@ -44,7 +44,7 @@ function athis_textos_campos() {
 		'eco_raiz'    => array( 'Início: Mapa de atuação', 'Rótulo no topo da árvore', 'Residência ATHIS UFSC', 'text' ),
 		'eco_titulo'  => array( 'Início: Mapa de atuação', 'Título', 'Mapa de atuação', 'text' ),
 		'eco_sub'     => array( 'Início: Mapa de atuação', 'Subtítulo', 'Os projetos de cada comunidade, lado a lado.', 'area' ),
-		'eco_legenda' => array( 'Início: Mapa de atuação', 'Legenda', 'Cada coluna é uma comunidade e as linhas levam aos projetos que desenvolvemos ali.', 'area' ),
+		'eco_legenda' => array( 'Início: Mapa de atuação', 'Legenda', 'Residência ATHIS > Comunidades > Projetos: a Residência atua em comunidades (uma coluna para cada) e, em cada uma, desenvolve projetos (as linhas ligadas a ela).', 'area' ),
 
 		// Início: projetos e biblioteca
 		'vit_tag'     => array( 'Início: Projetos e ações', 'Etiqueta e título, etiqueta', 'Projetos', 'text' ),
@@ -66,7 +66,6 @@ function athis_textos_campos() {
 		'insc_comunidade_texto'  => array( 'Inscrições', 'Opção verde, texto', 'Conheço uma comunidade que pode integrar a rede ATHIS UFSC.', 'area' ),
 
 		// Formulário do painel
-		'form_intro'  => array( 'Formulário Novo conteúdo', 'Instrução no topo do formulário', 'Aqui você cadastra conteúdo novo do site sem precisar saber de WordPress. Escolha o que quer cadastrar, responda às perguntas e envie. Se tiver dúvida, deixe o campo opcional em branco. O conteúdo só aparece no site depois de revisado e publicado.', 'area' ),
 
 		// Rodapé
 		'rod_desc'    => array( 'Rodapé', 'Descrição ao lado do logo', 'Plataforma Institucional em Arquitetura, Urbanismo e Assessoria Técnica. Universidade Federal de Santa Catarina.', 'area' ),

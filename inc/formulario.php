@@ -103,7 +103,8 @@ function athis_form_tela() {
 	echo '<div class="wrap athis-f">';
 	echo '<h1>Novo conteúdo ATHIS</h1>';
 
-	$intro = athis_texto( 'form_intro' );
+	// Instrução fixa no código: não é editável pelas Seções do site
+	$intro = 'Aqui você cadastra conteúdo novo do site sem precisar saber de WordPress. Escolha o que quer cadastrar, responda às perguntas e envie. Se tiver dúvida, deixe o campo opcional em branco. O conteúdo só aparece no site depois de revisado e publicado.';
 	echo '<div class="athis-f-intro">' . nl2br( esc_html( $intro ) ) . '</div>';
 
 	// Passos (na edição não há passos: a pessoa já escolheu o que editar)

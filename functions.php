@@ -11,7 +11,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-define( 'ATHIS_VERSION', '0.25' );
+define( 'ATHIS_VERSION', '0.28' );
 define( 'ATHIS_LIMITE_PDF_MB', 50 );
 
 /* ------------------------------------------------------------------
@@ -25,13 +25,13 @@ add_action( 'after_setup_theme', function () {
 	set_post_thumbnail_size( 1000, 600, true );
 } );
 
+/* Endereço da fonte (usado no site e na prévia do painel) */
+function athis_fonte_url() {
+	return 'https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Outfit:wght@500;600;700&family=IBM+Plex+Mono:wght@500;600&display=swap';
+}
+
 add_action( 'wp_enqueue_scripts', function () {
-	wp_enqueue_style(
-		'athis-fonte-inter',
-		'https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Outfit:wght@500;600;700&family=IBM+Plex+Mono:wght@500;600&display=swap',
-		array(),
-		null
-	);
+	wp_enqueue_style( 'athis-fonte-inter', athis_fonte_url(), array(), null );
 	wp_enqueue_style( 'athis-style', get_stylesheet_uri(), array( 'athis-fonte-inter' ), ATHIS_VERSION );
 	wp_enqueue_script( 'athis-filtros', get_template_directory_uri() . '/assets/js/filters.js', array(), ATHIS_VERSION, true );
 	wp_enqueue_script( 'athis-acessibilidade', get_template_directory_uri() . '/assets/js/acessibilidade.js', array(), ATHIS_VERSION, true );
@@ -535,4 +535,5 @@ require_once get_template_directory() . '/inc/demo-data.php';
 require_once get_template_directory() . '/inc/textos.php';
 require_once get_template_directory() . '/inc/formulario.php';
 require_once get_template_directory() . '/inc/secoes.php';
+require_once get_template_directory() . '/inc/secoes-extras.php';
 require_once get_template_directory() . '/inc/inscricoes.php';
