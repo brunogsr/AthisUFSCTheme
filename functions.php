@@ -11,7 +11,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-define( 'ATHIS_VERSION', '0.28' );
+define( 'ATHIS_VERSION', '0.29' );
 define( 'ATHIS_LIMITE_PDF_MB', 50 );
 
 /* ------------------------------------------------------------------
@@ -536,4 +536,5 @@ require_once get_template_directory() . '/inc/textos.php';
 require_once get_template_directory() . '/inc/formulario.php';
 require_once get_template_directory() . '/inc/secoes.php';
 require_once get_template_directory() . '/inc/secoes-extras.php';
+require_once get_template_directory() . '/inc/itens.php';
 require_once get_template_directory() . '/inc/inscricoes.php';

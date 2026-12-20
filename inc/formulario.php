@@ -99,6 +99,8 @@ function athis_form_tela() {
 		}
 	}
 
+	$ix = athis_ix_contexto(); // formulário de item de seção (Criar seções), se for o caso
+
 	athis_form_estilo();
 	echo '<div class="wrap athis-f">';
 	echo '<h1>Novo conteúdo ATHIS</h1>';
@@ -108,8 +110,8 @@ function athis_form_tela() {
 	echo '<div class="athis-f-intro">' . nl2br( esc_html( $intro ) ) . '</div>';
 
 	// Passos (na edição não há passos: a pessoa já escolheu o que editar)
-	if ( ! $editando ) {
-		$passo = $feito ? 3 : ( $tipo ? 2 : 1 );
+	if ( ! $editando && ! ( $ix && $ix['item'] ) ) {
+		$passo = $feito ? 3 : ( ( $tipo || $ix ) ? 2 : 1 );
 		echo '<ol class="athis-f-passos">';
 		foreach ( array( 1 => 'Escolha o que cadastrar', 2 => 'Preencha', 3 => 'Pronto' ) as $n => $rotulo ) {
 			printf( '<li class="%s"><span>%d</span> %s</li>', $n === $passo ? 'is-ativo' : ( $n < $passo ? 'is-feito' : '' ), $n, esc_html( $rotulo ) );
@@ -134,6 +136,8 @@ function athis_form_tela() {
 
 	if ( $feito && get_post( $feito ) && ! $editando ) {
 		athis_form_sucesso( $feito );
+	} elseif ( $ix ) {
+		athis_ix_formulario( $ix['secao'], $ix['item'] );
 	} elseif ( $tipo ) {
 		athis_form_formulario( $tipo, $editando );
 	} else {
@@ -147,6 +151,7 @@ function athis_form_tela() {
 				esc_html( $t['descricao'] )
 			);
 		}
+		athis_ix_cartoes( $base ); // um cartão para cada seção extra que tem itens
 		echo '</div>';
 	}
 
@@ -158,7 +163,7 @@ function athis_form_tela() {
 function athis_form_sucesso( $id ) {
 	$p      = get_post( $id );
 	$tipos  = athis_form_tipos();
-	$nome   = isset( $tipos[ $p->post_type ] ) ? $tipos[ $p->post_type ]['nome'] : 'Conteúdo';
+	$nome   = isset( $tipos[ $p->post_type ] ) ? $tipos[ $p->post_type ]['nome'] : ( 'athis_item' === $p->post_type ? 'Item' : 'Conteúdo' );
 	$base   = admin_url( 'admin.php?page=athis-novo' );
 	echo '<div class="athis-f-sucesso">';
 	if ( 'publish' === $p->post_status ) {
@@ -492,7 +497,7 @@ add_action( 'admin_post_athis_novo_conteudo', function () {
 function athis_form_lista() {
 	$tipos = athis_form_tipos();
 	$itens = get_posts( array(
-		'post_type'      => array_keys( $tipos ),
+		'post_type'      => array_merge( array_keys( $tipos ), array( 'athis_item' ) ),
 		'post_status'    => array( 'publish', 'pending', 'draft' ),
 		'posts_per_page' => 50,
 		'orderby'        => 'date',
@@ -507,7 +512,7 @@ function athis_form_lista() {
 	echo '<table class="widefat striped athis-f-lista"><thead><tr><th>Título</th><th>Tipo</th><th>Estado</th><th>Ações</th></tr></thead><tbody>';
 	foreach ( $itens as $p ) {
 		echo '<tr><td><strong>' . esc_html( $p->post_title ) . '</strong></td>';
-		echo '<td>' . esc_html( $tipos[ $p->post_type ]['nome'] ) . '</td>';
+		echo '<td>' . esc_html( isset( $tipos[ $p->post_type ] ) ? $tipos[ $p->post_type ]['nome'] : athis_ix_rotulo( $p ) ) . '</td>';
 		echo '<td><span class="athis-f-estado ' . esc_attr( $p->post_status ) . '">' . esc_html( $estados[ $p->post_status ] ?? $p->post_status ) . '</span></td><td>';
 		if ( current_user_can( 'edit_post', $p->ID ) ) {
 			printf( '<a class="button button-small" href="%s">Editar</a> ', esc_url( add_query_arg( array( 'page' => 'athis-novo', 'editar' => $p->ID ), admin_url( 'admin.php' ) ) ) );
@@ -537,7 +542,7 @@ add_action( 'admin_post_athis_acao_conteudo', function () {
 	$acao = sanitize_key( $_GET['acao'] ?? '' );
 	check_admin_referer( 'athis_acao_' . $id );
 	$p = get_post( $id );
-	if ( ! $p || ! array_key_exists( $p->post_type, athis_form_tipos() ) ) {
+	if ( ! $p || ! ( array_key_exists( $p->post_type, athis_form_tipos() ) || 'athis_item' === $p->post_type ) ) {
 		wp_die( 'Conteúdo inválido.', 400 );
 	}
 	$msg = '';

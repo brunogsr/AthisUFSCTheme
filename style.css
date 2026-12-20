@@ -807,3 +807,21 @@ a.secao-btn:hover { background: var(--ink); color: var(--white); }
 	.secao-chamada-in { flex-direction: column; align-items: stretch; padding: 1.75rem 1.25rem; }
 	.secao-btn { align-self: flex-start; }
 }
+/* ---- Seções com itens (cards e lista de documentos) ---- */
+.secao-cab { margin-bottom: 2.5rem; }
+.secao-itens.fundo-escuro .section-title, .secao-itens.fundo-escuro .tag, .secao-itens.fundo-escuro .secao-corpo { color: var(--white); }
+.secao-itens .exp-grid { margin-top: 1rem; }
+.secao-todos { margin-top: 2.5rem; }
+.secao-itens .secao-todos .secao-btn { border-radius: 0; }
+.item-docs { list-style: none; display: grid; gap: 0.75rem; max-width: 60rem; }
+.item-doc { display: flex; align-items: center; justify-content: space-between; gap: 1.5rem; padding: 1.1rem 1.5rem; background: var(--white); border-left: 0.4rem solid var(--c-casa); color: var(--ink); box-shadow: 0 6px 14px -10px rgba(11, 31, 58, 0.45); }
+.item-doc-txt { min-width: 0; }
+.item-doc h3 { font-size: 1.125rem; line-height: 1.3; overflow-wrap: anywhere; }
+.item-doc p { margin-top: 0.25rem; font-size: 0.9375rem; color: var(--text-lt); overflow-wrap: anywhere; }
+.item-doc-btn { flex: none; padding: 0.55rem 1rem; border: 2px solid var(--ink); font-weight: 700; font-size: 0.875rem; color: var(--ink); background: transparent; }
+a.item-doc-btn:hover { background: var(--ink); color: var(--white); }
+.item-doc-btn.is-off { border-color: var(--text-lt); color: var(--text-lt); }
+@media (max-width: 768px) {
+	.item-doc { flex-direction: column; align-items: flex-start; gap: 0.75rem; padding: 1rem 1.1rem; }
+}
+.post-corpo > .container > .post-nav { margin-top: 2.5rem; }

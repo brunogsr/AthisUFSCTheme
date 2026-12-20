@@ -40,9 +40,6 @@ $athis_home = is_front_page() ? '' : home_url( '/' );
         <a href="<?php echo esc_url( $athis_home . '#territorios' ); ?>">Comunidades</a>
         <a href="<?php echo esc_url( $athis_home . '#experiencias' ); ?>">Projetos</a>
         <a href="<?php echo esc_url( $athis_home . '#conhecimento' ); ?>">Biblioteca</a>
-        <?php foreach ( athis_sx_menu() as $athis_sx ) : ?>
-          <a href="<?php echo esc_url( $athis_home . '#secao-' . (int) $athis_sx['id'] ); ?>"><?php echo esc_html( $athis_sx['titulo'] ); ?></a>
-        <?php endforeach; ?>
         <a href="<?php echo esc_url( athis_inscricoes_pagina_url() ); ?>" class="btn btn-inscricao">Inscrições</a>
         <a href="<?php echo esc_url( athis_inscricoes_pagina_url() ); ?>" class="btn btn-primary">Participe</a>
         <div class="acess" role="group" aria-label="Tamanho do texto">
