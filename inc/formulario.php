@@ -241,6 +241,10 @@ function athis_form_formulario( $tipo, $editando = null ) {
 
 		switch ( $c['type'] ) {
 			case 'select':
+				if ( ! empty( $c['livre'] ) ) {
+					athis_select_livre_html( $nome, $c['options'], $atual );
+					break;
+				}
 				echo '<select id="' . esc_attr( $nome ) . '" name="' . esc_attr( $nome ) . '"' . ( 'status' === $chave ? ' data-prev="status"' : '' ) . '>';
 				foreach ( $c['options'] as $val => $rotulo ) {
 					printf( '<option value="%s"%s>%s</option>', esc_attr( $val ), selected( $atual, (string) $val, false ), esc_html( $rotulo ) );
@@ -310,16 +314,187 @@ function athis_form_formulario( $tipo, $editando = null ) {
 	echo '</form>';
 
 	// Prévia ao vivo
+	if ( 'acervo' === $tipo ) { // documento: o card da Biblioteca é escuro, sem foto, com PDF (igual ao do site)
+		$pdf_atual = $editando ? absint( athis_meta( $editando->ID, 'arquivo_id' ) ) : 0;
+		$tem_pdf   = $pdf_atual && 'application/pdf' === get_post_mime_type( $pdf_atual );
+		printf(
+			'<aside class="athis-f-previa" aria-label="Prévia do card" style="--c:%s"><div class="athis-f-lib" hidden><span id="prev-status" hidden>Documento</span><div class="athis-f-lib-terr" id="prev-terr" hidden></div><div class="athis-f-lib-tipo" id="prev-tipo">Tipo</div><h4 id="prev-titulo">Título do conteúdo</h4><p id="prev-resumo">O resumo aparece aqui conforme você escreve.</p><span class="athis-f-lib-pdf" id="prev-pdf" data-tem="%d">⬇ %s</span></div>%s</aside>',
+			esc_attr( $t['cor'] ),
+			$tem_pdf ? 1 : 0,
+			$tem_pdf ? 'Baixar PDF' : 'PDF indisponível',
+			athis_form_previa_biblioteca( $tem_pdf ) // phpcs:ignore WordPress.Security.EscapeOutput
+		);
+		echo '</div>';
+		athis_form_script();
+		return;
+	}
+	// Cores das casas (mesmas do site) para a prévia mudar quando a pessoa troca a cor ou a comunidade
+	$cores_prev = athis_form_cores_prev();
+	$por_terr = array();
+	foreach ( athis_lista_territorios() as $tr ) {
+		$por_terr[ $tr->ID ] = str_replace( 'cor-', '', athis_cor_classe( $tr ) );
+	}
+	$seq  = athis_cores_sequencia();
+	$auto = ( 'territorio' === $tipo && $editando ) ? str_replace( 'cor-', '', athis_cor_classe( $editando ) ) : $seq[ count( $por_terr ) % count( $seq ) ];
 	printf(
-		'<aside class="athis-f-previa" aria-label="Prévia do card" style="--c:%s"><h3>Prévia do card</h3><div class="athis-f-card"><div class="athis-f-card-img" id="prev-img"%s></div><div class="athis-f-card-corpo"><span class="athis-f-chip" id="prev-status">%s</span><strong id="prev-titulo">Título do conteúdo</strong><p id="prev-resumo">O resumo aparece aqui conforme você escreve.</p>%s</div></div><p class="athis-f-dica">Aproximação do card na home.</p>%s</aside>',
+		'<aside class="athis-f-previa" aria-label="Prévia na Home" style="--c:%s" data-cores="%s" data-cor-terr="%s" data-cor-auto="%s"><h3>%s</h3>%s<p class="athis-f-dica">%s</p>%s</aside>',
 		esc_attr( $t['cor'] ),
-		$foto_atual ? ' style="background-image:url(' . esc_url( $foto_atual ) . ')"' : '',
-		esc_html( $t['nome'] ),
-		'acervo' === $tipo ? '' : '<span class="athis-f-card-link" id="prev-link" data-padrao="' . ( 'projeto' === $tipo ? 'Ver projeto' : 'Conhecer a comunidade' ) . '">' . ( 'projeto' === $tipo ? 'Ver projeto' : 'Conhecer a comunidade' ) . ' →</span>',
-		'acervo' === $tipo ? '' : athis_form_previa_pagina( $tipo, $t, $foto_atual ) // phpcs:ignore WordPress.Security.EscapeOutput
+		esc_attr( wp_json_encode( $cores_prev ) ),
+		esc_attr( wp_json_encode( (object) $por_terr ) ),
+		esc_attr( $auto ),
+		'projeto' === $tipo ? 'Na Home: Projetos e ações' : 'Na Home: Comunidades atendidas',
+		athis_form_card_home( $tipo, $foto_atual ), // phpcs:ignore WordPress.Security.EscapeOutput
+		'projeto' === $tipo ? 'Miniatura da seção da Home com o novo projeto. A cor segue a da comunidade escolhida, que também fica destacada nos filtros.' : 'Miniatura da seção da Home com a nova comunidade. A cor da casa segue a escolha acima; em "Automática", a sequência do logo.',
+		athis_form_previa_pagina( $tipo, $t, $foto_atual ) // phpcs:ignore WordPress.Security.EscapeOutput
 	);
 	echo '</div>';
 	athis_form_script();
+}
+
+/* Cores das casas no admin: nome => [cor de destaque, fundo da casa, cor do texto] */
+function athis_form_cores_prev() {
+	return array(
+		'azul'     => array( '#0096FF', '#0096FF', '#0B1F3A' ),
+		'amarelo'  => array( '#F5C800', '#F5C800', '#0B1F3A' ),
+		'verde'    => array( '#00D200', '#00D200', '#0B1F3A' ),
+		'vermelho' => array( '#FF0000', '#D90000', '#FFFFFF' ),
+	);
+}
+function athis_form_cor_hex( $terr ) { // cor de destaque da comunidade (borda e etiqueta do card de projeto)
+	$c = athis_form_cores_prev();
+	$n = str_replace( 'cor-', '', athis_cor_classe( $terr ) );
+	return $c[ $n ][0] ?? '#0096FF';
+}
+
+/* Como aparece na Home: comunidade = miniatura da seção "Comunidades atendidas" com a casa (foto, localidade, destaques e botão na porta); projeto = card com foto, comunidade e status */
+function athis_form_card_home( $tipo, $foto ) {
+	$bg      = $foto ? ' style="background-image:url(' . esc_url( $foto ) . ')"' : '';
+	$vizinho_p = ( 'projeto' === $tipo ) ? get_posts( array( 'post_type' => 'projeto', 'posts_per_page' => 1, 'post_status' => 'publish' ) ) : array();
+	$vizinha = ( 'projeto' === $tipo ) ? array() : get_posts( array( 'post_type' => 'territorio', 'posts_per_page' => 1, 'post_status' => 'publish' ) );
+	ob_start();
+	if ( 'projeto' === $tipo ) :
+		?>
+		<div class="athis-f-frame" id="at-frame">
+			<div class="pg at" id="at">
+				<span class="at-tag"><?php echo esc_html( athis_texto( 'vit_tag' ) ); ?></span>
+				<h2 class="at-h2"><?php echo esc_html( athis_texto( 'vit_titulo' ) ); ?></h2>
+				<p class="at-sub"><?php echo esc_html( athis_texto( 'vit_sub' ) ); ?></p>
+				<div class="at-filtros">
+					<span class="at-f ativo" data-id="">Todas as comunidades</span>
+					<?php foreach ( array_slice( athis_lista_territorios(), 0, 4 ) as $co ) : ?>
+						<span class="at-f" data-id="<?php echo (int) $co->ID; ?>"><?php echo esc_html( get_the_title( $co ) ); ?></span>
+					<?php endforeach; ?>
+				</div>
+				<div class="at-grade">
+					<div class="athis-f-exp">
+						<div class="athis-f-exp-img" id="prev-img"<?php echo $bg; // phpcs:ignore WordPress.Security.EscapeOutput ?>>
+							<span class="athis-f-exp-terr" id="prev-terr" hidden></span>
+							<span class="athis-f-exp-status" id="prev-status">Projeto</span>
+						</div>
+						<div class="athis-f-exp-corpo">
+							<strong id="prev-titulo">Título do conteúdo</strong>
+							<p id="prev-resumo">O resumo aparece aqui conforme você escreve.</p>
+							<span class="athis-f-exp-link" id="prev-link" data-padrao="Ver projeto">Ver projeto →</span>
+						</div>
+					</div>
+					<?php
+					$vp   = $vizinho_p ? $vizinho_p[0] : null;
+					$vimg = $vp ? athis_imagem_url( $vp->ID, 'large' ) : '';
+					$vter = $vp ? get_post( (int) athis_meta( $vp->ID, 'territorio_id' ) ) : null;
+					?>
+					<div class="athis-f-exp pg-apagado"<?php echo $vp && $vter ? ' style="--c:' . esc_attr( athis_form_cor_hex( $vter ) ) . '"' : ''; ?>>
+						<div class="athis-f-exp-img"<?php echo $vimg ? ' style="background-image:url(' . esc_url( $vimg ) . ')"' : ''; // phpcs:ignore WordPress.Security.EscapeOutput ?>>
+							<?php if ( $vter ) : ?><span class="athis-f-exp-terr"><?php echo esc_html( get_the_title( $vter ) ); ?></span><?php endif; ?>
+							<?php if ( $vp && athis_meta( $vp->ID, 'status' ) ) : ?><span class="athis-f-exp-status"><?php echo esc_html( athis_meta( $vp->ID, 'status' ) ); ?></span><?php endif; ?>
+						</div>
+						<div class="athis-f-exp-corpo">
+							<strong><?php echo $vp ? esc_html( get_the_title( $vp ) ) : 'Outro projeto'; ?></strong>
+							<p><?php echo $vp ? esc_html( get_the_excerpt( $vp ) ) : 'Os demais projetos continuam ao lado do novo.'; ?></p>
+							<span class="athis-f-exp-link"><?php echo esc_html( $vp ? athis_meta( $vp->ID, 'texto_link', 'Ver projeto' ) : 'Ver projeto' ); ?> →</span>
+						</div>
+					</div>
+				</div>
+			</div>
+		</div>
+		<button type="button" class="button" id="at-ampliar">Ver em tamanho maior</button>
+		<?php
+	else :
+		?>
+		<div class="athis-f-frame" id="at-frame">
+			<div class="pg at" id="at">
+				<span class="at-tag"><?php echo esc_html( athis_texto( 'atlas_tag' ) ); ?></span>
+				<h2 class="at-h2"><?php echo esc_html( athis_texto( 'atlas_titulo' ) ); ?></h2>
+				<p class="at-sub"><?php echo esc_html( athis_texto( 'atlas_sub' ) ); ?></p>
+				<div class="at-grade">
+					<div class="athis-f-atlas">
+						<div class="athis-f-atlas-img" id="prev-img"<?php echo $bg; // phpcs:ignore WordPress.Security.EscapeOutput ?>></div>
+						<div class="athis-f-atlas-corpo">
+							<div class="athis-f-atlas-tag" id="prev-status">Localidade</div>
+							<strong id="prev-titulo">Título do conteúdo</strong>
+							<p id="prev-resumo">O resumo aparece aqui conforme você escreve.</p>
+							<div class="athis-f-atlas-meta"><span id="prev-d1" hidden></span><span id="prev-d2" hidden></span></div>
+						</div>
+						<div class="athis-f-atlas-porta"><span id="prev-link" data-padrao="Conhecer a comunidade">Conhecer a comunidade →</span></div>
+					</div>
+					<?php
+					$vc   = $vizinha ? $vizinha[0] : null;
+					$cimg = $vc ? athis_imagem_url( $vc->ID, 'large' ) : '';
+					$ccor = $vc ? athis_form_cores_prev()[ str_replace( 'cor-', '', athis_cor_classe( $vc ) ) ] ?? null : null;
+					?>
+					<div class="athis-f-atlas pg-apagado at-viz"<?php echo $ccor ? ' style="--cc:' . esc_attr( $ccor[1] ) . ';--ct:' . esc_attr( $ccor[2] ) . '"' : ''; ?>>
+						<div class="athis-f-atlas-img"<?php echo $cimg ? ' style="background-image:url(' . esc_url( $cimg ) . ')"' : ''; // phpcs:ignore WordPress.Security.EscapeOutput ?>></div>
+						<div class="athis-f-atlas-corpo">
+							<div class="athis-f-atlas-tag"><?php echo esc_html( $vc ? athis_meta( $vc->ID, 'localidade' ) : 'Outra comunidade' ); ?></div>
+							<strong><?php echo $vc ? esc_html( get_the_title( $vc ) ) : 'Outra comunidade atendida'; ?></strong>
+							<p><?php echo $vc ? esc_html( get_the_excerpt( $vc ) ) : 'As demais comunidades continuam ao lado da nova.'; ?></p>
+						</div>
+					</div>
+				</div>
+			</div>
+		</div>
+		<button type="button" class="button" id="at-ampliar">Ver em tamanho maior</button>
+		<?php
+	endif;
+	return ob_get_clean();
+}
+
+/* Prévia da "página" de um documento: ele não tem página própria, aparece na seção Biblioteca da Home */
+function athis_form_previa_biblioteca( $tem_pdf ) {
+	$comunidades = array_slice( athis_lista_territorios(), 0, 6 );
+	$vizinho     = get_posts( array( 'post_type' => 'acervo', 'posts_per_page' => 1, 'post_status' => 'publish' ) );
+	ob_start();
+	?>
+	<h3>Prévia na Home (seção Biblioteca)</h3>
+	<div class="athis-f-frame" id="lb-frame">
+	  <div class="pg lb" id="lb">
+	    <h2 class="lb-h2"><?php echo esc_html( athis_texto( 'lib_titulo' ) ); ?></h2>
+	    <p class="lb-sub"><?php echo esc_html( athis_texto( 'lib_sub' ) ); ?></p>
+	    <div class="lb-filtros">
+	      <span class="lb-f ativo" data-id="">Todos</span>
+	      <?php foreach ( $comunidades as $co ) : ?>
+	        <span class="lb-f" data-id="<?php echo (int) $co->ID; ?>"><?php echo esc_html( get_the_title( $co ) ); ?></span>
+	      <?php endforeach; ?>
+	    </div>
+	    <div class="lb-grade">
+	      <div class="athis-f-lib lb-card">
+	        <div class="athis-f-lib-terr" id="lb-terr" hidden></div>
+	        <div class="athis-f-lib-tipo" id="lb-tipo">Tipo</div>
+	        <h4 id="lb-titulo">Título do conteúdo</h4>
+	        <p id="lb-resumo">O resumo aparece aqui conforme você escreve.</p>
+	        <span class="athis-f-lib-pdf<?php echo $tem_pdf ? '' : ' off'; ?>" id="lb-pdf">⬇ <?php echo $tem_pdf ? 'Baixar PDF' : 'PDF indisponível'; ?></span>
+	      </div>
+	      <div class="athis-f-lib lb-card pg-apagado">
+	        <div class="athis-f-lib-tipo">Outro documento</div>
+	        <h4><?php echo $vizinho ? esc_html( get_the_title( $vizinho[0] ) ) : 'Outro documento da Biblioteca'; ?></h4>
+	        <p>Os demais documentos continuam ao lado do novo.</p>
+	      </div>
+	    </div>
+	  </div>
+	</div>
+	<button type="button" class="button" id="lb-ampliar">Ver em tamanho maior</button>
+	<p class="athis-f-dica" style="margin-top:8px">Miniatura da seção Biblioteca da Home com o novo documento. A comunidade escolhida fica destacada nos filtros. Se você preencher a autoria, ela aparece no lugar do resumo, como no site.</p>
+	<?php
+	return ob_get_clean();
 }
 
 /* Prévia da página inteira (miniatura que se atualiza enquanto a pessoa preenche) */
@@ -647,6 +822,64 @@ function athis_form_estilo() {
 		.athis-f-card-corpo strong { display: block; margin: 8px 0 4px; font-size: 16px; color: #0B1F3A; overflow-wrap: anywhere; }
 		.athis-f-card-link { display: inline-block; margin-top: 10px; font-weight: 700; font-size: 13px; color: #0062B3; }
 		.athis-f-card-corpo p { margin: 0; color: #50575e; font-size: 13px; overflow-wrap: anywhere; }
+		.athis-f-lib { background: #0B1F3A; color: #fff; border-left: 6px solid var(--c); border-radius: 6px 24px 6px 24px; padding: 20px; }
+		.athis-f-lib-terr { display: inline-block; font-size: 12px; padding: 2px 8px; background: rgba(255,255,255,.12); border-radius: 4px; margin-bottom: 8px; }
+		.athis-f-lib-tipo { font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: .06em; color: var(--c); margin-bottom: 10px; }
+		.athis-f-lib h4 { margin: 0 0 8px; font-size: 18px; color: #fff; line-height: 1.3; overflow-wrap: anywhere; }
+		.athis-f-lib p { margin: 0 0 16px; font-size: 14px; color: rgba(255,255,255,.8); overflow-wrap: anywhere; }
+		.athis-f-lib-pdf { font-size: 14px; font-weight: 600; text-decoration: underline; text-decoration-color: var(--c); text-decoration-thickness: 2px; text-underline-offset: 4px; }
+		.athis-f-lib-pdf.off { opacity: .6; text-decoration: none; }
+		.pg.lb { width: 700px; background: #0B1F3A; color: #fff; padding: 36px; box-sizing: border-box; }
+		.lb-h2 { margin: 0 0 8px; font-size: 40px; line-height: 1.1; color: #fff; }
+		.lb-sub { margin: 0 0 22px; font-size: 18px; line-height: 1.4; color: rgba(255,255,255,.8); }
+		.lb-filtros { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 24px; }
+		.lb-f { padding: 6px 16px; border-radius: 20px; font-size: 16px; font-weight: 600; border: 1px solid rgba(255,255,255,.3); background: rgba(255,255,255,.08); }
+		.lb-f.ativo { background: #fff; border-color: #fff; color: #0B1F3A; }
+		.lb-grade { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 20px; }
+		.lb-card { padding: 22px; background: rgba(255,255,255,.07); min-width: 0; }
+		.lb-card .athis-f-lib-terr, .lb-card .athis-f-lib-tipo { font-size: 14px; }
+		.lb-card h4 { font-size: 24px; }
+		.lb-card p { font-size: 17px; }
+		.lb-card .athis-f-lib-pdf { font-size: 17px; }
+		.athis-f-atlas { background: var(--cc, #0096FF); border-radius: 4px; overflow: hidden; border-bottom: 8px solid #0B1F3A; color: var(--ct, #0B1F3A); }
+		.athis-f-atlas-img { height: 150px; background: #dfe5ee center/cover; }
+		.athis-f-atlas-corpo { padding: 16px 18px 10px; }
+		.athis-f-atlas-tag { font-size: 12px; font-weight: 700; letter-spacing: .07em; text-transform: uppercase; margin-bottom: 4px; overflow-wrap: anywhere; }
+		.athis-f-atlas-corpo strong { display: block; font-size: 20px; line-height: 1.15; margin-bottom: 8px; overflow-wrap: anywhere; }
+		.athis-f-atlas-corpo p { margin: 0 0 10px; font-size: 14px; line-height: 1.5; overflow-wrap: anywhere; }
+		.athis-f-atlas-meta { display: flex; gap: 6px; flex-wrap: wrap; }
+		.athis-f-atlas-meta span { font-size: 12px; font-weight: 600; background: rgba(255,255,255,.7); padding: 2px 10px; border-radius: 20px; }
+		.athis-f-atlas-porta { margin: 6px auto 0; width: 190px; padding: 14px 10px; text-align: center; font-weight: 700; font-size: 14px; background: #FFF9E4; color: #0B1F3A; border-radius: 6px 6px 0 0; }
+		.athis-f-exp { background: #fff; border-radius: 4px 18px 4px 18px; overflow: hidden; border-left: 6px solid var(--c); box-shadow: 0 6px 14px -8px rgba(11,31,58,.4); }
+		.athis-f-exp-img { position: relative; height: 140px; background: #dfe5ee center/cover; }
+		.athis-f-exp-terr, .athis-f-exp-status { position: absolute; top: 10px; font-size: 11px; font-weight: 700; padding: 3px 10px; border-radius: 4px; }
+		.athis-f-exp-terr { left: 10px; background: #fff; color: #0B1F3A; }
+		.athis-f-exp-status { right: 10px; background: var(--c); color: #0B1F3A; text-transform: uppercase; }
+		.athis-f-exp-corpo { padding: 14px 16px 16px; }
+		.athis-f-exp-corpo strong { display: block; font-size: 17px; color: #0B1F3A; margin-bottom: 6px; overflow-wrap: anywhere; }
+		.athis-f-exp-corpo p { margin: 0 0 10px; color: #50575e; font-size: 13px; overflow-wrap: anywhere; }
+		.athis-f-exp-link { font-weight: 700; font-size: 13px; color: #0062B3; }
+		.pg.at { width: 700px; background: #FFF9E4; padding: 36px; box-sizing: border-box; }
+		.at-tag { display: inline-block; font-size: 15px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: #0062B3; margin-bottom: 8px; }
+		.at-h2 { margin: 0 0 8px; font-size: 40px; line-height: 1.1; color: #0B1F3A; }
+		.at-sub { margin: 0 0 26px; font-size: 18px; line-height: 1.4; color: #50575e; }
+		.at-grade { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 24px; align-items: end; }
+		.at .athis-f-atlas-img { height: 170px; }
+		.at .athis-f-atlas-tag { font-size: 14px; }
+		.at .athis-f-atlas-corpo strong { font-size: 25px; }
+		.at .athis-f-atlas-corpo p { font-size: 17px; }
+		.at .athis-f-atlas-meta span { font-size: 14px; }
+		.at .athis-f-atlas-porta { font-size: 16px; width: 210px; }
+		.at-filtros { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 24px; }
+		.at-f { padding: 6px 16px; border-radius: 20px; font-size: 15px; font-weight: 600; border: 1px solid #c3c8cf; background: #fff; color: #0B1F3A; }
+		.at-f.ativo { background: #0B1F3A; border-color: #0B1F3A; color: #fff; }
+		.at .athis-f-exp-img { height: 160px; }
+		.at .athis-f-exp-corpo strong { font-size: 22px; }
+		.at .athis-f-exp-corpo p { font-size: 16px; }
+		.at .athis-f-exp-link { font-size: 16px; }
+		.at .athis-f-exp-terr, .at .athis-f-exp-status { font-size: 13px; }
+		.at .pg-apagado { opacity: .6; }
+		.at-viz { --cc: #c7ced8; --ct: #0B1F3A; padding-bottom: 20px; }
 		.athis-f-aviso { padding: 12px 16px; border-radius: 4px; margin-bottom: 16px; font-weight: 600; }
 		.athis-f-aviso.ok { background: #d9f2dd; color: #1a5c24; }
 		.athis-f-aviso.erro { background: #fde3e3; color: #a4262c; }
@@ -692,6 +925,112 @@ function athis_form_script() {
 				if (foto.files[0]) { img.style.backgroundImage = 'url(' + URL.createObjectURL(foto.files[0]) + ')'; }
 			});
 		}
+	})();
+
+	// Card da Home de comunidade/projeto: campos que o script genérico não cobre
+	(function () {
+		var form = document.querySelector('.athis-f-form');
+		if (!form || !document.getElementById('prev-img') || document.getElementById('prev-tipo')) { return; }
+		var $ = function (id) { return document.getElementById(id); };
+		var val = function (id) { var e = $(id); return e ? e.value.trim() : ''; };
+		var aside = document.querySelector('.athis-f-previa');
+		// Miniatura da seção "Comunidades atendidas" (700px de largura de projeto, reduzida para caber)
+		var atFrame = $('at-frame'), at = $('at'), atBtn = $('at-ampliar');
+		var escalaAt = function () {
+			if (!atFrame || !at) { return; }
+			var k = atFrame.clientWidth / 700;
+			at.style.transform = 'scale(' + k + ')';
+			atFrame.style.height = Math.round(at.offsetHeight * k) + 'px';
+		};
+		if (atFrame && atBtn) {
+			var altAt = function (abrir) { atFrame.classList.toggle('is-grande', abrir); atBtn.textContent = abrir ? 'Fechar (Esc)' : 'Ver em tamanho maior'; escalaAt(); };
+			atBtn.addEventListener('click', function () { altAt(!atFrame.classList.contains('is-grande')); });
+			atFrame.addEventListener('click', function () { if (atFrame.classList.contains('is-grande')) { altAt(false); } });
+			document.addEventListener('keydown', function (e) { if (e.key === 'Escape') { altAt(false); } });
+			window.addEventListener('resize', escalaAt);
+		}
+		var cores = JSON.parse(aside.dataset.cores || '{}'), porTerr = JSON.parse(aside.dataset.corTerr || '{}');
+		var pinta = function (nome) { // aplica a cor da casa na prévia (card e miniatura da página)
+			var c = cores[nome]; if (!c) { return; }
+			aside.style.setProperty('--c', c[0]); aside.style.setProperty('--cc', c[1]); aside.style.setProperty('--ct', c[2]);
+		};
+		var atualiza = function () {
+			if ($('athis_visual')) { pinta(val('athis_visual') || aside.dataset.corAuto); } // comunidade: cor escolhida ou a automática
+			var selT = $('athis_territorio_id');
+			if (selT && selT.value && porTerr[selT.value]) { pinta(porTerr[selT.value]); } // projeto: cor da comunidade escolhida
+			if ($('athis_localidade')) { // comunidade
+				$('prev-status').textContent = val('athis_localidade') || 'Localidade';
+				['1', '2'].forEach(function (n) { var t = val('athis_destaque_' + n), b = $('prev-d' + n); b.textContent = t; b.hidden = !t; });
+			}
+			var sel = $('athis_territorio_id'), terr = $('prev-terr'); // projeto
+			if (sel && terr) {
+				var nome = (sel.value && sel.selectedIndex > 0) ? sel.options[sel.selectedIndex].text : '';
+				terr.textContent = nome; terr.hidden = !nome;
+			}
+			document.querySelectorAll('.at-f').forEach(function (f) { // filtro da comunidade escolhida (projeto)
+				f.classList.toggle('ativo', selT ? f.dataset.id === selT.value : false);
+			});
+			var todas = document.querySelector('.at-f[data-id=""]');
+			if (todas && selT && !selT.value) { todas.classList.add('ativo'); }
+			escalaAt();
+		};
+		form.addEventListener('input', atualiza);
+		form.addEventListener('change', atualiza);
+		atualiza();
+	})();
+
+	// Prévia do card de documento (Biblioteca): mesmas regras do card do site
+	(function () {
+		var form = document.querySelector('.athis-f-form'), tipoEl = document.getElementById('prev-tipo');
+		if (!form || !tipoEl) { return; }
+		var $ = function (id) { return document.getElementById(id); };
+		var val = function (id) { var e = $(id); return e ? e.value.trim() : ''; };
+		var sel = function (id) { var e = $(id); return (e && e.value && e.selectedIndex > 0) ? e.options[e.selectedIndex].text : ''; };
+		var atualiza = function () {
+			var terr = sel('athis_territorio_id'), box = $('prev-terr');
+			box.hidden = !terr; box.textContent = terr ? '📍 ' + terr : '';
+			var tipo = val('athis_tipo');
+			if (tipo === '__outro') { tipo = val('athis_tipo_outro'); }
+			var ano = val('athis_ano');
+			tipoEl.textContent = (tipo + (ano ? ' · ' + ano : '')).trim() || 'Tipo';
+			$('prev-titulo').textContent = val('athis_titulo') || 'Título do conteúdo';
+			var autoria = val('athis_autoria'), orient = val('athis_orientacao');
+			$('prev-resumo').textContent = autoria
+				? 'Autoria: ' + autoria + (orient ? '. Orientação: ' + orient + '.' : '.')
+				: (val('athis_resumo') || 'O resumo aparece aqui conforme você escreve.');
+			var arq = $('athis_pdf'), rem = form.querySelector('[name=athis_pdf_remover]'), pdf = $('prev-pdf');
+			var tem = (arq && arq.files && arq.files[0]) || (pdf.dataset.tem === '1' && !(rem && rem.checked));
+			pdf.textContent = '⬇ ' + (tem ? 'Baixar PDF' : 'PDF indisponível');
+			pdf.classList.toggle('off', !tem);
+			// Miniatura da Home: repete os mesmos textos no card grande e destaca a comunidade nos filtros
+			var lt = $('lb-terr'); lt.hidden = box.hidden; lt.textContent = box.textContent;
+			$('lb-tipo').textContent = tipoEl.textContent;
+			$('lb-titulo').textContent = $('prev-titulo').textContent;
+			$('lb-resumo').textContent = $('prev-resumo').textContent;
+			$('lb-pdf').textContent = pdf.textContent; $('lb-pdf').classList.toggle('off', !tem);
+			var cid = val('athis_territorio_id');
+			document.querySelectorAll('.lb-f').forEach(function (f) { f.classList.toggle('ativo', f.dataset.id === cid); });
+			if (!cid) { var td = document.querySelector('.lb-f[data-id=""]'); if (td) { td.classList.add('ativo'); } }
+			escalaLb();
+		};
+		// Escala da miniatura (700px de largura de projeto) e botão "Ver em tamanho maior"
+		var lbFrame = $('lb-frame'), lb = $('lb'), lbBtn = $('lb-ampliar');
+		var escalaLb = function () {
+			if (!lbFrame || !lb) { return; }
+			var s = lbFrame.clientWidth / 700;
+			lb.style.transform = 'scale(' + s + ')';
+			lbFrame.style.height = Math.round(lb.offsetHeight * s) + 'px';
+		};
+		if (lbFrame && lbBtn) {
+			var alt = function (abrir) { lbFrame.classList.toggle('is-grande', abrir); lbBtn.textContent = abrir ? 'Fechar (Esc)' : 'Ver em tamanho maior'; escalaLb(); };
+			lbBtn.addEventListener('click', function () { alt(!lbFrame.classList.contains('is-grande')); });
+			lbFrame.addEventListener('click', function () { if (lbFrame.classList.contains('is-grande')) { alt(false); } });
+			document.addEventListener('keydown', function (e) { if (e.key === 'Escape') { alt(false); } });
+			window.addEventListener('resize', escalaLb);
+		}
+		form.addEventListener('input', atualiza);
+		form.addEventListener('change', atualiza);
+		atualiza();
 	})();
 
 	// Prévia da página inteira

@@ -6,6 +6,7 @@
  *   post      WP_Post do projeto (obrigatório)
  *   terr      WP_Post do território do projeto, ou null
  *   show_terr mostrar a etiqueta do território? (padrão: true)
+ *   classe    classe extra no slot (opcional)
  */
 if ( ! defined( 'ABSPATH' ) ) {
 	exit;
@@ -21,8 +22,9 @@ $mostra_ter = $args['show_terr'] ?? true;
 $img        = athis_imagem_url( $p->ID, 'large' );
 $status     = athis_meta( $p->ID, 'status' );
 $cor        = athis_cor_classe( $terr );
+$extra      = $args['classe'] ?? ''; // ex.: "fora" = fora da página atual do carrossel da Home
 ?>
-<div class="exp-slot sobe" data-terr="<?php echo esc_attr( $terr ? $terr->post_name : '' ); ?>">
+<div class="exp-slot sobe<?php echo $extra ? ' ' . esc_attr( $extra ) : ''; ?>" data-terr="<?php echo esc_attr( $terr ? $terr->post_name : '' ); ?>">
 <a class="exp-card <?php echo esc_attr( $cor ); ?>" href="<?php echo esc_url( get_permalink( $p ) ); ?>">
   <div class="exp-img<?php echo $img ? '' : ' no-img'; ?>"<?php echo athis_bg_style( $img ); // phpcs:ignore WordPress.Security.EscapeOutput ?>>
     <?php if ( $terr && $mostra_ter ) : ?>

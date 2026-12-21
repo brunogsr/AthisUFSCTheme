@@ -35,6 +35,9 @@ $acervo = get_posts( array(
 	'order'          => 'DESC',
 ) );
 
+// Vitrine da Home: só os mais recentes (os demais ficam em "Todos os nossos projetos")
+$vitrine = array_slice( array_reverse( $projetos ), 0, ATHIS_VITRINE_MAXIMO );
+
 // Mapa id => território, para achar nome e slug a partir do ID guardado no campo
 $terr_por_id = array();
 foreach ( $territorios as $t ) {
@@ -214,18 +217,30 @@ $demo_url = admin_url( 'tools.php?page=athis-demo' );
         <?php endforeach; ?>
       </div>
 
+      <div class="exp-carrossel">
+      <button type="button" class="exp-seta exp-seta-ant" id="exp-ant" aria-label="Projetos anteriores" hidden><svg viewBox="0 0 24 48" width="22" height="44" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="17,14 7,24 17,34"/></svg></button>
+      <button type="button" class="exp-seta exp-seta-prox" id="exp-prox" aria-label="Próximos projetos" hidden><svg viewBox="0 0 24 48" width="22" height="44" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="7,14 17,24 7,34"/></svg></button>
       <div class="exp-grid" id="exp-grid">
-        <?php if ( $projetos ) : ?>
-          <?php foreach ( $projetos as $p ) :
+        <?php if ( $vitrine ) : ?>
+          <?php foreach ( $vitrine as $i => $p ) :
             get_template_part( 'template-parts/card', 'projeto', array(
-              'post' => $p,
-              'terr' => $terr_por_id[ (int) athis_meta( $p->ID, 'territorio_id' ) ] ?? null,
+              'post'   => $p,
+              'terr'   => $terr_por_id[ (int) athis_meta( $p->ID, 'territorio_id' ) ] ?? null,
+              'classe' => $i >= ATHIS_VITRINE_POR_PAGINA ? 'fora' : '', // as próximas "páginas" do carrossel começam escondidas
             ) );
           endforeach; ?>
         <?php elseif ( current_user_can( 'manage_options' ) ) : ?>
           <div class="empty-note">Nenhum projeto cadastrado ainda. Use <strong>Projetos &gt; Adicionar</strong>.</div>
         <?php endif; ?>
       </div>
+      </div>
+
+      <?php if ( $vitrine ) : ?>
+        <div class="exp-nav" id="exp-nav" data-por-pagina="<?php echo (int) ATHIS_VITRINE_POR_PAGINA; ?>">
+          <span class="exp-pag" id="exp-pag" aria-live="polite" hidden></span>
+          <a class="btn btn-ghost" href="<?php echo esc_url( get_post_type_archive_link( 'projeto' ) ); ?>">Todos os nossos projetos →</a>
+        </div>
+      <?php endif; ?>
     </div>
   </section>
 

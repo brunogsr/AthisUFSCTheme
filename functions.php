@@ -11,7 +11,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-define( 'ATHIS_VERSION', '0.45' );
+define( 'ATHIS_VERSION', '0.47' );
 define( 'ATHIS_LIMITE_PDF_MB', 50 );
 
 /* ------------------------------------------------------------------
@@ -131,7 +131,7 @@ function athis_campos() {
 			'campos' => array(
 				'territorio_id' => array( 'label' => 'Comunidade', 'type' => 'territorio' ),
 				'projeto_id'    => array( 'label' => 'Projeto relacionado', 'type' => 'projeto', 'help' => 'Opcional. Se escolhido, o item também aparece na página desse projeto.' ),
-				'tipo'          => array( 'label' => 'Tipo', 'type' => 'select', 'options' => array(
+				'tipo'          => array( 'label' => 'Tipo', 'type' => 'select', 'livre' => true, 'options' => array( // 'livre': acrescenta a opção "Outro" com campo de texto
 					'TCC'       => 'TCC',
 					'Pesquisa'  => 'Pesquisa',
 					'Cartilha'  => 'Cartilha',
@@ -146,6 +146,26 @@ function athis_campos() {
 			),
 		),
 	);
+}
+
+/* Select com a opção "Outro": ao escolhê-la aparece um campo para escrever (ex.: tipo de documento) */
+define( 'ATHIS_OUTRO', '__outro' );
+function athis_select_livre_html( $nome, $opcoes, $atual ) {
+	$eh_outro = ( '' !== $atual && ! array_key_exists( $atual, $opcoes ) ); // valor guardado que não está na lista
+	echo '<select name="' . esc_attr( $nome ) . '" id="' . esc_attr( $nome ) . '" class="athis-livre" data-outro="' . esc_attr( $nome ) . '_outro">';
+	foreach ( $opcoes as $val => $rotulo ) {
+		printf( '<option value="%s"%s>%s</option>', esc_attr( $val ), selected( $atual, (string) $val, false ), esc_html( $rotulo ) );
+	}
+	printf( '<option value="%s"%s>Outro (escrever qual)…</option>', esc_attr( ATHIS_OUTRO ), selected( $eh_outro, true, false ) );
+	echo '</select>';
+	printf(
+		'<input type="text" id="%1$s_outro" name="%1$s_outro" maxlength="30" placeholder="Escreva o tipo. Ex.: Dissertação" value="%2$s" style="margin-top:8px;%3$s">',
+		esc_attr( $nome ),
+		esc_attr( $eh_outro ? $atual : '' ),
+		$eh_outro ? '' : 'display:none'
+	);
+	// Mostra/esconde o campo de texto conforme a escolha
+	echo '<script>(function(){var s=document.getElementById(' . wp_json_encode( $nome ) . '),t=document.getElementById(' . wp_json_encode( $nome . '_outro' ) . ');if(!s||!t)return;function a(){var o=s.value===' . wp_json_encode( ATHIS_OUTRO ) . ';t.style.display=o?"":"none";if(o&&document.activeElement===s)t.focus();}s.addEventListener("change",a);})();</script>';
 }
 
 /* Lista de territórios para os selects de relacionamento */
@@ -202,6 +222,10 @@ function athis_render_metabox( $post ) {
 
 		switch ( $campo['type'] ) {
 			case 'select':
+				if ( ! empty( $campo['livre'] ) ) {
+					athis_select_livre_html( $nome, $campo['options'], (string) $valor );
+					break;
+				}
 				echo '<select name="' . esc_attr( $nome ) . '" id="' . esc_attr( $nome ) . '">';
 				foreach ( $campo['options'] as $val => $rotulo ) {
 					printf( '<option value="%s"%s>%s</option>', esc_attr( $val ), selected( $valor, $val, false ), esc_html( $rotulo ) );
@@ -290,6 +314,10 @@ add_action( 'save_post', function ( $post_id ) {
 
 		switch ( $campo['type'] ) {
 			case 'select':
+				if ( ! empty( $campo['livre'] ) && ATHIS_OUTRO === $bruto ) { // "Outro": vale o que a pessoa escreveu
+					$valor = mb_substr( sanitize_text_field( wp_unslash( $_POST[ 'athis_' . $chave . '_outro' ] ?? '' ) ), 0, 30 );
+					break;
+				}
 				$valor = array_key_exists( $bruto, $campo['options'] ) ? $bruto : '';
 				break;
 			case 'territorio':
@@ -494,6 +522,27 @@ add_action( 'admin_enqueue_scripts', function ( $hook ) {
 function athis_icone_download() {
 	return '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="7 10 12 15 17 10"></polyline><line x1="12" y1="15" x2="12" y2="3"></line></svg>';
 }
+
+/* Vitrine de projetos da Home: quantos aparecem por vez e quantos entram no carrossel (os mais recentes) */
+define( 'ATHIS_VITRINE_POR_PAGINA', 6 );
+define( 'ATHIS_VITRINE_MAXIMO', 18 );
+/* Página "Todos os nossos projetos" (/projetos/): quantos por página */
+define( 'ATHIS_PROJETOS_POR_PAGINA', 12 );
+
+/* /projetos/: mais recentes primeiro, com paginação e filtro por comunidade (?comunidade=slug) */
+add_action( 'pre_get_posts', function ( $q ) {
+	if ( is_admin() || ! $q->is_main_query() || ! $q->is_post_type_archive( 'projeto' ) ) {
+		return;
+	}
+	$q->set( 'posts_per_page', ATHIS_PROJETOS_POR_PAGINA );
+	$q->set( 'orderby', 'date' );
+	$q->set( 'order', 'DESC' );
+	$slug = isset( $_GET['comunidade'] ) ? sanitize_title( wp_unslash( $_GET['comunidade'] ) ) : '';
+	if ( $slug ) {
+		$t = get_page_by_path( $slug, OBJECT, 'territorio' );
+		$q->set( 'meta_query', array( array( 'key' => '_athis_territorio_id', 'value' => $t ? (int) $t->ID : 0 ) ) );
+	}
+} );
 
 /* Projetos ou itens de acervo ligados a um território */
 function athis_posts_do_territorio( $tipo, $territorio_id, $ordem = 'ASC' ) {

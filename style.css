@@ -849,3 +849,32 @@ a.item-doc-btn:hover { background: var(--ink); color: var(--white); }
 	.num-item { padding: 1.1rem 0.9rem; }
 	.etapa { gap: 0.9rem; padding: 1rem 1.1rem; }
 }
+
+/* ==========================================================
+   Vitrine de projetos: navegação do carrossel e página "Todos os nossos projetos"
+   ========================================================== */
+.exp-slot.fora { display: none; }
+.exp-carrossel { position: relative; }
+.exp-carrossel .exp-grid { transition: opacity 0.28s ease, transform 0.28s ease; }
+.exp-carrossel .exp-grid.saindo { opacity: 0; transform: translateX(var(--dx, 0)); }
+.exp-carrossel .exp-grid.sem-trans { transition: none; }
+@media (prefers-reduced-motion: reduce) { .exp-carrossel .exp-grid { transition: none; } }
+.exp-nav { display: flex; flex-direction: column; align-items: center; gap: 1rem; margin-top: 2.5rem; text-align: center; }
+.exp-pag { font-size: 0.875rem; font-weight: 600; color: var(--text-lt); }
+.exp-pag[hidden] { display: none; }
+/* Setas discretas nas laterais (só aparecem quando há para onde passar) */
+.exp-seta { position: absolute; top: 50%; transform: translateY(-50%); z-index: 5; display: flex; align-items: center; justify-content: center; width: 3.5rem; height: 6rem; padding: 0; border: 0; background: transparent; color: var(--ink); cursor: pointer; opacity: 0.4; transition: opacity 0.2s ease, transform 0.2s ease; }   /* área de clique grande; só a seta aparece */
+.exp-seta:hover, .exp-seta:focus-visible { opacity: 1; }
+.exp-seta-ant:hover { transform: translateY(-50%) translateX(-3px); }
+.exp-seta-prox:hover { transform: translateY(-50%) translateX(3px); }
+.exp-seta:focus-visible { outline: 2px solid var(--ink); outline-offset: -4px; border-radius: 6px; }
+.exp-seta[hidden] { display: none; }
+.exp-seta-ant { left: -3.25rem; }
+.exp-seta-prox { right: -3.25rem; }
+@media (max-width: 1200px) { .exp-seta-ant { left: -1rem; } .exp-seta-prox { right: -1rem; } .exp-seta { width: 3rem; opacity: 0.75; filter: drop-shadow(0 0 3px #fff) drop-shadow(0 0 6px #fff); } }   /* sobre os cards: brilho branco para continuar visível */
+.proj-hero .hero-telhado { background: var(--paper); }
+.proj-lista { padding-top: 0; }
+.proj-vazio { margin: 2rem 0; }
+.proj-paginas { display: flex; flex-wrap: wrap; justify-content: center; gap: 0.5rem; margin-top: 3rem; }
+.proj-paginas .page-numbers { min-width: 2.75rem; padding: 0.6rem 0.9rem; text-align: center; border: 2px solid var(--ink); border-radius: 6px; font-weight: 600; color: var(--ink); }
+.proj-paginas .page-numbers.current, .proj-paginas a.page-numbers:hover { background: var(--ink); color: var(--white); }
