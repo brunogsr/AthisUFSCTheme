@@ -5,7 +5,6 @@
 if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
-$athis_home = is_front_page() ? '' : home_url( '/' );
 ?>
 
 </main>
@@ -21,32 +20,12 @@ $athis_home = is_front_page() ? '' : home_url( '/' );
           <p style="font-size:0.875rem; margin-bottom:12px; max-width:300px;"><?php echo esc_html( athis_texto( 'rod_desc' ) ); ?></p>
           <p style="font-size:0.875rem;">Contato: <?php echo esc_html( athis_texto( 'rod_email' ) ); ?><br><?php echo esc_html( athis_texto( 'rod_cidade' ) ); ?></p>
         </div>
-        <div>
-          <h5>Navegação</h5>
-          <div class="footer-links">
-            <a href="<?php echo esc_url( $athis_home . '#sobre' ); ?>">A Residência</a>
-            <a href="<?php echo esc_url( $athis_home . '#territorios' ); ?>">Comunidades atendidas</a>
-            <a href="<?php echo esc_url( $athis_home . '#experiencias' ); ?>">Projetos e ações</a>
-            <a href="<?php echo esc_url( $athis_home . '#conhecimento' ); ?>">Biblioteca</a>
-          </div>
-        </div>
-        <div>
-          <h5>Transparência</h5>
-          <div class="footer-links">
-            <a href="#">Equipe</a>
-            <a href="#">Relatórios Anuais</a>
-            <a href="#">Parceiros Financiadores</a>
-            <a href="#">Política de Privacidade</a>
-          </div>
-        </div>
-        <div>
-          <h5>Participe</h5>
-          <div class="footer-links">
-            <a href="<?php echo esc_url( athis_inscricoes_pagina_url() ); ?>">Seja um voluntário</a>
-            <a href="<?php echo esc_url( athis_inscricoes_pagina_url() ); ?>">Edital de Bolsas</a>
-            <a href="<?php echo esc_url( athis_inscricoes_pagina_url() ); ?>">Apoie um projeto</a>
-          </div>
-        </div>
+        <?php
+        // Colunas de links editáveis em Seções do site > Rodapé (link sem destino não aparece)
+        foreach ( athis_rd_colunas() as $athis_i => $athis_col ) {
+          echo athis_rd_coluna_html( $athis_col, $athis_i ); // phpcs:ignore WordPress.Security.EscapeOutput -- montado com esc_* em athis_rd_coluna_html()
+        }
+        ?>
       </div>
 
       <div class="footer-bottom">

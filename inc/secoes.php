@@ -95,6 +95,9 @@ function athis_secoes_tela() {
 			athis_texto_campo_html( $chave, $c, $salvos[ $chave ] ?? '' );
 			echo '</p>';
 		}
+		if ( 'rodape' === $slug ) {
+			athis_rd_campos_html(); // links das colunas do rodapé (inc/rodape.php)
+		}
 		echo '</div></details>';
 	}
 	echo '<p class="description">Campo em branco mostra o texto padrão (em cinza). Nos textos longos, &lt;strong&gt; deixa em negrito.</p>';
@@ -125,6 +128,7 @@ add_action( 'admin_post_athis_salvar_secao', function () {
 		}
 	}
 	update_option( 'athis_textos', $salvos );
+	athis_rd_salvar(); // links do rodapé (campos c[...] do mesmo formulário)
 	wp_safe_redirect( add_query_arg( 'salvo', '1', athis_secoes_url( isset( $secoes[ $aberta ] ) ? $aberta : '' ) ) );
 	exit;
 } );

@@ -154,7 +154,11 @@ add_action( 'wp_footer', function () {
 			if (foco) { foco.forEach(function (el) { el.classList.remove('athis-foco'); }); }
 			foco = document.querySelectorAll('[data-athis-t="' + d.chave + '"]');
 			foco.forEach(function (el) { el.classList.add('athis-foco'); });
-			if (foco[0]) { foco[0].scrollIntoView({ block: 'center', behavior: 'smooth' }); }
+			// Rola só dentro da prévia. scrollIntoView() também rolava a página do painel e tapava o campo em edição
+			if (foco[0]) {
+				var r = foco[0].getBoundingClientRect();
+				window.scrollTo({ top: Math.max(0, window.pageYOffset + r.top - (window.innerHeight - r.height) / 2), behavior: 'smooth' });
+			}
 			window.dispatchEvent(new Event('resize')); // reajusta botões que dependem do tamanho do texto
 		});
 		if (window.parent !== window) { window.parent.postMessage({ athisPronto: true }, window.location.origin); }
