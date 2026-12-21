@@ -41,10 +41,10 @@ function athis_textos_campos() {
 		'atlas_sub'    => array( 'Início: Comunidades atendidas', 'Subtítulo', 'Comunidades parceiras onde a UFSC desenvolve frentes de atuação e projetos integrados de longo prazo.', 'area' ),
 
 		// Início: ecossistema
-		'eco_raiz'    => array( 'Início: Mapa de atuação', 'Rótulo no topo da árvore', 'Residência ATHIS UFSC', 'text' ),
 		'eco_titulo'  => array( 'Início: Mapa de atuação', 'Título', 'Mapa de atuação', 'text' ),
 		'eco_sub'     => array( 'Início: Mapa de atuação', 'Subtítulo', 'Os projetos de cada comunidade, lado a lado.', 'area' ),
 		'eco_legenda' => array( 'Início: Mapa de atuação', 'Legenda', 'Residência ATHIS > Comunidades > Projetos: a Residência atua em comunidades (uma coluna para cada) e, em cada uma, desenvolve projetos (as linhas ligadas a ela).', 'area' ),
+		'eco_raiz'    => array( 'Início: Mapa de atuação', 'Rótulo no topo da árvore', 'Residência ATHIS UFSC', 'text' ),
 
 		// Início: projetos e biblioteca
 		'vit_tag'     => array( 'Início: Projetos e ações', 'Etiqueta e título, etiqueta', 'Projetos', 'text' ),
@@ -56,14 +56,22 @@ function athis_textos_campos() {
 
 		// Inscrições
 		'insc_lead'   => array( 'Inscrições', 'Texto abaixo do título', 'Escolha como quer participar do ATHIS UFSC. Cada opção abre um formulário do Google em uma nova aba.', 'area' ),
-		'insc_voluntario_titulo' => array( 'Inscrições', 'Opção azul, título', 'Seja um voluntário', 'text' ),
-		'insc_voluntario_texto'  => array( 'Inscrições', 'Opção azul, texto', 'Quero colaborar com as ações do programa nos territórios.', 'area' ),
-		'insc_bolsas_titulo'     => array( 'Inscrições', 'Opção amarela, título', 'Processo seletivo da Residência', 'text' ),
-		'insc_bolsas_texto'      => array( 'Inscrições', 'Opção amarela, texto', 'Inscrição para o processo seletivo da Residência ATHIS UFSC.', 'area' ),
-		'insc_apoio_titulo'      => array( 'Inscrições', 'Opção vermelha, título', 'Apoie um projeto', 'text' ),
-		'insc_apoio_texto'       => array( 'Inscrições', 'Opção vermelha, texto', 'Quero apoiar um projeto em andamento em uma comunidade.', 'area' ),
-		'insc_comunidade_titulo' => array( 'Inscrições', 'Opção verde, título', 'Indique uma comunidade', 'text' ),
-		'insc_comunidade_texto'  => array( 'Inscrições', 'Opção verde, texto', 'Conheço uma comunidade que pode integrar a rede ATHIS UFSC.', 'area' ),
+		'insc_voluntario_titulo' => array( 'Inscrições', 'Card 1, título', 'Seja um voluntário', 'text' ),
+		'insc_voluntario_texto'  => array( 'Inscrições', 'Card 1, texto', 'Quero colaborar com as ações do programa nos territórios.', 'area' ),
+		'insc_voluntario_btn'     => array( 'Inscrições', 'Card 1, botão quando tem link', 'Inscrever-se', 'text' ),
+		'insc_voluntario_btn_off'  => array( 'Inscrições', 'Card 1, botão enquanto não tem link', 'Em breve', 'text' ),
+		'insc_bolsas_titulo'     => array( 'Inscrições', 'Card 2, título', 'Processo seletivo da Residência', 'text' ),
+		'insc_bolsas_texto'      => array( 'Inscrições', 'Card 2, texto', 'Inscrição para o processo seletivo da Residência ATHIS UFSC.', 'area' ),
+		'insc_bolsas_btn'         => array( 'Inscrições', 'Card 2, botão quando tem link', 'Inscrever-se', 'text' ),
+		'insc_bolsas_btn_off'    => array( 'Inscrições', 'Card 2, botão enquanto não tem link', 'Em breve', 'text' ),
+		'insc_apoio_titulo'      => array( 'Inscrições', 'Card 3, título', 'Apoie um projeto', 'text' ),
+		'insc_apoio_texto'       => array( 'Inscrições', 'Card 3, texto', 'Quero apoiar um projeto em andamento em uma comunidade.', 'area' ),
+		'insc_apoio_btn'          => array( 'Inscrições', 'Card 3, botão quando tem link', 'Inscrever-se', 'text' ),
+		'insc_apoio_btn_off'     => array( 'Inscrições', 'Card 3, botão enquanto não tem link', 'Em breve', 'text' ),
+		'insc_comunidade_titulo' => array( 'Inscrições', 'Card 4, título', 'Indique uma comunidade', 'text' ),
+		'insc_comunidade_texto'  => array( 'Inscrições', 'Card 4, texto', 'Conheço uma comunidade que pode integrar a rede ATHIS UFSC.', 'area' ),
+		'insc_comunidade_btn'     => array( 'Inscrições', 'Card 4, botão quando tem link', 'Inscrever-se', 'text' ),
+		'insc_comunidade_btn_off'  => array( 'Inscrições', 'Card 4, botão enquanto não tem link', 'Em breve', 'text' ),
 
 		// Formulário do painel
 
@@ -118,7 +126,7 @@ add_action( 'wp_footer', function () {
 		return;
 	}
 	?>
-	<style>[data-athis-t].athis-foco { outline: 3px solid #F5C800; outline-offset: 4px; }</style>
+	<style>[data-athis-t].athis-foco, [data-athis-vis].athis-foco { outline: 3px solid #F5C800; outline-offset: 4px; } [data-athis-vis][hidden] { display: none !important; }</style>
 	<script>
 	(function () {
 		// 1) Troca os marcadores por <span data-athis-t="chave">texto</span>
@@ -142,24 +150,38 @@ add_action( 'wp_footer', function () {
 		});
 		// 2) Recebe as mensagens da tela de edição (só da mesma origem)
 		var foco = null;
+		// Contorna os elementos e leva a prévia até eles (rola só dentro desta página, nunca o painel)
+		var focar = function (lista) {
+			if (foco) { foco.forEach(function (el) { el.classList.remove('athis-foco'); }); }
+			foco = lista;
+			foco.forEach(function (el) { el.classList.add('athis-foco'); });
+			if (foco[0]) {
+				var r = foco[0].getBoundingClientRect();
+				window.scrollTo({ top: Math.max(0, window.pageYOffset + r.top - (window.innerHeight - r.height) / 2), behavior: 'smooth' });
+			}
+			window.dispatchEvent(new Event('resize')); // reajusta botões que dependem do tamanho do texto
+		};
 		window.addEventListener('message', function (e) {
 			if (e.origin !== window.location.origin || !e.data || !e.data.athis) { return; }
 			var d = e.data;
+			// Visibilidade: o painel manda o ESTADO (alvo + valor) e esta página mostra/esconde. Pode repetir à vontade
+			if ('vis' === d.acao) {
+				if (!/^[a-z0-9_]+$/.test(String(d.alvo))) { return; }
+				var alvos = document.querySelectorAll('[data-athis-vis="' + d.alvo + '"]');
+				alvos.forEach(function (el) {
+					el.hidden = !d.valor;
+					if (d.valor) { el.classList.add('dentro'); } // sem esperar a animação de entrada
+				});
+				if (d.valor && d.foco && alvos.length) { focar(Array.prototype.slice.call(alvos)); }
+				return;
+			}
 			document.querySelectorAll('[data-athis-t="' + d.chave + '"]').forEach(function (el) {
 				if (typeof d.valor === 'string') {
 					if (d.html) { el.innerHTML = d.valor; } else { el.textContent = d.valor; }
 				}
 			});
 			if (d.semFoco) { window.dispatchEvent(new Event('resize')); return; }
-			if (foco) { foco.forEach(function (el) { el.classList.remove('athis-foco'); }); }
-			foco = document.querySelectorAll('[data-athis-t="' + d.chave + '"]');
-			foco.forEach(function (el) { el.classList.add('athis-foco'); });
-			// Rola só dentro da prévia. scrollIntoView() também rolava a página do painel e tapava o campo em edição
-			if (foco[0]) {
-				var r = foco[0].getBoundingClientRect();
-				window.scrollTo({ top: Math.max(0, window.pageYOffset + r.top - (window.innerHeight - r.height) / 2), behavior: 'smooth' });
-			}
-			window.dispatchEvent(new Event('resize')); // reajusta botões que dependem do tamanho do texto
+			focar(Array.prototype.slice.call(document.querySelectorAll('[data-athis-t="' + d.chave + '"]')));
 		});
 		if (window.parent !== window) { window.parent.postMessage({ athisPronto: true }, window.location.origin); }
 	})();

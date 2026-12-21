@@ -42,12 +42,12 @@ function athis_sx_formatos() {
 		),
 		'cards'        => array(
 			'nome'  => 'Cards com página própria',
-			'ajuda' => 'Uma grade de cards (foto, título e resumo). Cada card abre a própria página. Os itens são cadastrados em Novo conteúdo. Serve para eventos, oficinas, notícias, parceiros.',
+			'ajuda' => 'Uma grade de cards (foto, título e resumo). Cada card abre a própria página. Os itens são adicionados mais abaixo, nesta mesma tela. Serve para eventos, oficinas, notícias, parceiros.',
 			'itens' => true,
 		),
 		'documentos'   => array(
 			'nome'  => 'Lista de documentos',
-			'ajuda' => 'Uma lista com título, resumo e botão para baixar o PDF ou abrir um link. Os itens são cadastrados em Novo conteúdo. Serve para editais, atas, relatórios.',
+			'ajuda' => 'Uma lista com título, resumo e botão para baixar o PDF ou abrir um link. Os itens (com o PDF) são adicionados mais abaixo, nesta mesma tela. Serve para editais, atas, relatórios.',
 			'itens' => true,
 		),
 		'numeros'      => array(
@@ -375,6 +375,11 @@ function athis_sx_url( $args = array() ) {
 	return add_query_arg( array_merge( array( 'page' => ATHIS_SX_PAGINA ), $args ), admin_url( 'admin.php' ) );
 }
 
+/* Itens (PDF, foto, texto) de uma seção: cadastrados na própria tela da seção */
+function athis_sx_url_itens( $id ) {
+	return athis_sx_url( array( 'modo' => 'editar', 'id' => (int) $id ) ) . '#athis-sx-itens';
+}
+
 function athis_sx_url_acao( $acao, $id ) {
 	return wp_nonce_url(
 		add_query_arg( array( 'action' => 'athis_sx_acao', 'acao' => $acao, 'id' => $id ), admin_url( 'admin-post.php' ) ),
@@ -397,11 +402,20 @@ function athis_sx_tela() {
 		'desativada' => 'Seção desativada: saiu do site, mas continua guardada aqui.',
 		'removida'   => 'Seção removida.',
 		'duplicada'  => 'Cópia criada, desativada. Ajuste os textos e ative quando quiser.',
+		'item'           => 'Seção salva e item adicionado: já aparece no site.',
+		'item_publicado' => 'Item ativado: já aparece no site.',
+		'item_desativado' => 'Item desativado: saiu do site, mas continua guardado.',
+		'item_removido'  => 'Item removido (foi para a lixeira).',
 		'comitens'   => 'Esta seção ainda tem itens. Para tirá-la do site sem perder nada, use Desativar. Para remover de vez, remova antes os itens em Novo conteúdo.',
 	);
 	$msg = isset( $_GET['msg'] ) ? sanitize_key( wp_unslash( $_GET['msg'] ) ) : '';
 	if ( isset( $msgs[ $msg ] ) ) {
 		echo '<div class="notice ' . ( 'comitens' === $msg ? 'notice-error' : 'notice-success' ) . ' is-dismissible"><p>' . esc_html( $msgs[ $msg ] ) . '</p></div>';
+	}
+	$erro_item = get_transient( 'athis_form_erro_' . get_current_user_id() ); // erro ao enviar o PDF ou a foto de um item
+	if ( $erro_item ) {
+		delete_transient( 'athis_form_erro_' . get_current_user_id() );
+		echo '<div class="notice notice-error"><p>' . esc_html( $erro_item ) . '</p></div>';
 	}
 	if ( isset( $_GET['erro'] ) ) {
 		echo '<div class="notice notice-error"><p>Dê um título à seção para poder salvar.</p></div>';
@@ -437,7 +451,7 @@ function athis_sx_lista() {
 	foreach ( $todas as $d ) {
 		$ativa = '1' === $d['ativo'];
 		printf(
-			'<tr class="%s"><td><strong><a href="%s">%s</a></strong></td><td>%s</td><td>%s</td><td><span class="athis-sx-sit %s">%s</span></td><td class="athis-sx-acoes"><a href="%s">Editar</a> · <a href="%s">%s</a> · <a href="%s">Duplicar</a> · <a href="%s" class="athis-sx-remover" data-titulo="%s">Remover</a></td></tr>',
+			'<tr class="%s"><td><strong><a href="%s">%s</a></strong></td><td>%s</td><td>%s</td><td><span class="athis-sx-sit %s">%s</span></td><td class="athis-sx-acoes"><a href="%s">Editar</a>%s · <a href="%s">%s</a> · <a href="%s">Duplicar</a> · <a href="%s" class="athis-sx-remover" data-titulo="%s">Remover</a></td></tr>',
 			$ativa ? '' : 'inativa',
 			esc_url( athis_sx_url( array( 'modo' => 'editar', 'id' => $d['id'] ) ) ),
 			esc_html( $d['titulo'] ),
@@ -446,6 +460,7 @@ function athis_sx_lista() {
 			$ativa ? 'on' : 'off',
 			$ativa ? 'Ativa' : 'Inativa',
 			esc_url( athis_sx_url( array( 'modo' => 'editar', 'id' => $d['id'] ) ) ),
+			athis_sx_gera_itens( $d ) ? ' · <a href="' . esc_url( athis_sx_url_itens( $d['id'] ) ) . '"><strong>+ Adicionar item</strong></a>' : '',
 			esc_url( athis_sx_url_acao( $ativa ? 'desativar' : 'ativar', $d['id'] ) ),
 			$ativa ? 'Desativar' : 'Ativar',
 			esc_url( athis_sx_url_acao( 'duplicar', $d['id'] ) ),
@@ -483,7 +498,7 @@ function athis_sx_formulario( $d ) {
 
 	echo '<p><a href="' . esc_url( athis_sx_url() ) . '">&larr; Voltar à lista</a></p>';
 	echo '<div class="athis-sx-colunas">';
-	echo '<form class="athis-sx-form" id="athis-sx-form" method="post" action="' . esc_url( admin_url( 'admin-post.php' ) ) . '">';
+	echo '<form class="athis-sx-form" id="athis-sx-form" method="post" enctype="multipart/form-data" action="' . esc_url( admin_url( 'admin-post.php' ) ) . '">';
 	echo '<input type="hidden" name="action" value="athis_sx_salvar"><input type="hidden" name="id" value="' . (int) $d['id'] . '">';
 	wp_nonce_field( 'athis_sx_salvar' );
 
@@ -529,7 +544,8 @@ function athis_sx_formulario( $d ) {
 
 	// Botão (formato chamada)
 	athis_sx_linha( 'Texto do botão', '<input type="text" name="d[botao]" maxlength="40" class="widefat" value="' . esc_attr( $d['botao'] ) . '">', 'chamada cards documentos', 'Chamada: o texto do botão (ex.: "Quero participar"). Cards e documentos: o botão para a página da seção (em branco: "Ver todos").' );
-	athis_sx_linha( 'Quantos itens na página inicial', '<input type="number" name="d[qtd]" min="1" max="12" value="' . (int) $d['qtd'] . '" class="small-text">', 'cards documentos', 'Os mais recentes aparecem na página inicial; os demais ficam na página da seção. Os itens são cadastrados em Novo conteúdo.' );
+	athis_sx_linha( 'Quantos itens na página inicial', '<input type="number" name="d[qtd]" min="1" max="12" value="' . (int) $d['qtd'] . '" class="small-text">', 'cards documentos', 'Os mais recentes aparecem na página inicial; os demais ficam na página da seção.' );
+	athis_sx_itens_box( $d ); // itens da seção (cards e documentos): lista e cadastro aqui mesmo
 	athis_sx_linha( 'Link do botão', '<input type="url" name="d[link]" class="widefat" placeholder="https://..." value="' . esc_attr( $d['link'] ) . '">', 'chamada', 'Sem link, o botão não aparece no site.' );
 
 	// Aparência e lugar
@@ -560,6 +576,53 @@ function athis_sx_formulario( $d ) {
 	athis_sx_script( wp_create_nonce( 'athis_sx_previa' ), wp_list_pluck( $formatos, 'ajuda' ), array_map( 'athis_sx_exemplo', array_keys( $formatos ) ) );
 }
 
+/* Itens da seção (cards e documentos): lista dos já cadastrados e campos para adicionar um novo, tudo nesta tela.
+ * O item novo é criado quando se clica em "Salvar seção" (athis_sx_salvar chama athis_ix_processar). */
+function athis_sx_itens_box( $d ) {
+	echo '<div class="athis-sx-itens" id="athis-sx-itens" data-formatos="cards documentos"><h3>Itens desta seção</h3>';
+	if ( $d['id'] ) {
+		$itens = get_posts( array(
+			'post_type'      => 'athis_item',
+			'post_status'    => array( 'publish', 'pending', 'draft' ),
+			'posts_per_page' => 50,
+			'meta_key'       => '_athis_secao_id',
+			'meta_value'     => (int) $d['id'],
+			'orderby'        => 'date',
+			'order'          => 'DESC',
+		) );
+		if ( $itens ) {
+			$estados = array( 'publish' => 'No site', 'pending' => 'Aguardando revisão', 'draft' => 'Desativado' );
+			echo '<table class="widefat striped"><thead><tr><th>Título</th><th>Estado</th><th>Ações</th></tr></thead><tbody>';
+			foreach ( $itens as $it ) {
+				$per = athis_meta( $it->ID, 'periodo' );
+				$arq = athis_pdf_url( $it->ID ) ? ' · PDF' : ( athis_meta( $it->ID, 'link_externo' ) ? ' · link' : '' );
+				echo '<tr><td><strong>' . esc_html( $it->post_title ) . '</strong>' . ( $per ? ' <em>(' . esc_html( $per ) . ')</em>' : '' ) . '<br><span class="description">' . esc_html( ltrim( $arq, ' ·' ) ) . '</span></td>';
+				echo '<td>' . esc_html( $estados[ $it->post_status ] ?? $it->post_status ) . '</td><td>';
+				echo '<a href="' . esc_url( add_query_arg( array( 'page' => 'athis-novo', 'editar' => $it->ID ), admin_url( 'admin.php' ) ) ) . '">Editar</a>';
+				if ( 'publish' === $it->post_status ) {
+					echo ' · <a href="' . esc_url( athis_form_url_acao( $it->ID, 'desativar', $d['id'] ) ) . '">Desativar</a>';
+				} else {
+					echo ' · <a href="' . esc_url( athis_form_url_acao( $it->ID, 'publicar', $d['id'] ) ) . '"><strong>Ativar</strong></a>';
+				}
+				echo ' · <a href="' . esc_url( athis_form_url_acao( $it->ID, 'remover', $d['id'] ) ) . '" onclick="return confirm(\'Remover este item? Ele vai para a lixeira.\');">Remover</a></td></tr>';
+			}
+			echo '</tbody></table>';
+		} else {
+			echo '<p class="description">Nenhum item ainda. Sem nenhum item no site, esta seção fica escondida.</p>';
+		}
+	}
+	echo '<div class="athis-sx-novoitem"><strong data-formatos="documentos">Adicionar um documento</strong><strong data-formatos="cards">Adicionar um card</strong>';
+	echo '<span class="description" style="display:block;margin:2px 0 8px">Preencha o título e clique em <em>Salvar seção</em>: o item é publicado junto. Deixe em branco para não adicionar agora.</span>';
+	athis_sx_linha( 'Título', '<input type="text" name="athis_titulo" maxlength="80" class="widefat" placeholder="Ex.: Edital 01/2026">' );
+	athis_sx_linha( 'Resumo curto', '<textarea name="athis_resumo" rows="2" maxlength="220" class="widefat" placeholder="Ex.: Regras e prazos da seleção"></textarea>', '', 'Obrigatório quando há título. Uma ou duas frases.' );
+	athis_sx_linha( 'Edição ou período (opcional)', '<input type="text" name="athis_periodo" maxlength="30" class="widefat" placeholder="Ex.: 2026">' );
+	athis_sx_linha( 'Arquivo PDF', '<input type="file" name="athis_pdf" accept="application/pdf">', 'documentos', 'Só PDF, até ' . (int) ATHIS_LIMITE_PDF_MB . ' MB.' );
+	athis_sx_linha( 'ou link externo', '<input type="url" name="athis_link_externo" class="widefat" placeholder="https://...">', 'documentos', 'Para um documento que está em outro site. O PDF, se houver, tem prioridade.' );
+	athis_sx_linha( 'Foto de capa (opcional)', '<input type="file" name="athis_foto" accept="image/jpeg,image/png,image/webp">', 'cards', 'JPG, PNG ou WebP.' );
+	athis_sx_linha( 'Texto completo (opcional)', '<textarea name="athis_texto_completo" rows="4" class="widefat"></textarea>', 'cards', 'Aparece na página própria do card. Enter começa um novo parágrafo.' );
+	echo '</div></div>';
+}
+
 function athis_sx_estilo() {
 	?>
 	<style>
@@ -571,6 +634,9 @@ function athis_sx_estilo() {
 		.athis-sx-sit.off { background: #e0e3e7; color: #50575e; }
 		.athis-sx-colunas { display: grid; grid-template-columns: minmax(320px, 460px) minmax(0, 1fr); gap: 24px; align-items: start; }
 		.athis-sx-campo { margin: 14px 0; }
+		.athis-sx-itens { margin: 18px 0; padding: 4px 14px 10px; background: #fff; border-left: 4px solid #F5C800; }
+		.athis-sx-itens h3 { margin: 10px 0 8px; }
+		.athis-sx-novoitem { margin-top: 14px; padding-top: 6px; border-top: 1px solid #e0e3e7; }
 		.athis-sx-campo label { display: block; }
 		.athis-sx-campo label > strong, .athis-sx-campo > strong { display: block; margin-bottom: 4px; }
 		.athis-sx-campo .description { display: block; margin-top: 3px; }
@@ -625,6 +691,7 @@ function athis_sx_script( $nonce, $ajudas, $exemplos ) {
 
 		var atualiza = function () {
 			var dados = new FormData(form);
+			dados.delete('athis_pdf'); dados.delete('athis_foto'); // a prévia não precisa dos arquivos
 			dados.set('action', 'athis_sx_previa');
 			dados.set('_ajax_nonce', <?php echo wp_json_encode( $nonce ); ?>);
 			fetch(ajaxurl, { method: 'POST', body: dados, credentials: 'same-origin' })
@@ -678,6 +745,19 @@ add_action( 'wp_ajax_athis_sx_previa', function () {
 	}
 	$d       = athis_sx_limpar( isset( $_POST['d'] ) && is_array( $_POST['d'] ) ? wp_unslash( $_POST['d'] ) : array() );
 	$d['id'] = 0;
+	// Item que está sendo digitado na caixa "Adicionar" (e itens já cadastrados da seção): só para a prévia.
+	// Basta um dos campos ter texto; o que ainda não foi digitado mostra o exemplo.
+	$tit = mb_substr( sanitize_text_field( wp_unslash( $_POST['athis_titulo'] ?? '' ) ), 0, 80 );
+	$res = mb_substr( sanitize_textarea_field( wp_unslash( $_POST['athis_resumo'] ?? '' ) ), 0, 220 );
+	$per = mb_substr( sanitize_text_field( wp_unslash( $_POST['athis_periodo'] ?? '' ) ), 0, 30 );
+	$d['previa_item'] = ( '' === $tit && '' === $res && '' === $per ) ? null : (object) array(
+		'ID'           => 0,
+		'post_title'   => '' !== $tit ? $tit : 'Título do item',
+		'post_excerpt' => '' !== $res ? $res : 'Um resumo curto do que o item apresenta.',
+		'post_content' => '',
+		'periodo'      => $per,
+	);
+	$d['itens_id'] = absint( $_POST['id'] ?? 0 );
 	header( 'Content-Type: text/html; charset=utf-8' );
 	echo '<!DOCTYPE html><html lang="pt-BR"><head><meta charset="utf-8">';
 	echo '<link rel="stylesheet" href="' . esc_url( athis_fonte_url() ) . '">';
@@ -718,6 +798,16 @@ add_action( 'admin_post_athis_sx_salvar', function () {
 	if ( $id && ! is_wp_error( $id ) ) {
 		unset( $d['titulo'], $d['ordem'] ); // título e ordem ficam no próprio post
 		update_post_meta( $id, '_athis_secao', wp_slash( $d ) );
+	}
+	if ( $id && ! is_wp_error( $id ) && athis_sx_gera_itens( $d ) ) {
+		// Cards e documentos: volta para a própria seção. Se o bloco "Adicionar" veio preenchido, cria o item agora
+		$tela = athis_sx_url( array( 'modo' => 'editar', 'id' => (int) $id ) );
+		if ( '' !== trim( (string) ( $_POST['athis_titulo'] ?? '' ) ) ) {
+			$_POST['athis_publicar'] = '1'; // item novo já entra no site
+			athis_ix_processar( (int) $id, array( 'volta' => add_query_arg( 'msg', 'salva', $tela ), 'ok' => add_query_arg( 'msg', 'item', $tela ) ) );
+		}
+		wp_safe_redirect( add_query_arg( 'msg', 'salva', $tela ) );
+		exit;
 	}
 	wp_safe_redirect( athis_sx_url( array( 'msg' => 'salva' ) ) );
 	exit;

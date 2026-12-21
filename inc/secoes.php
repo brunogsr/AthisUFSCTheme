@@ -94,6 +94,14 @@ function athis_secoes_tela() {
 			echo '<p class="athis-s-campo" data-chave="' . esc_attr( $chave ) . '"><label for="txt_' . esc_attr( $chave ) . '"><strong>' . esc_html( $c[1] ) . '</strong></label>';
 			athis_texto_campo_html( $chave, $c, $salvos[ $chave ] ?? '' );
 			echo '</p>';
+			// Seção Inscrições: logo abaixo do texto de cada card, o interruptor e o link do formulário (mesmas opções da tela Configurações > Inscrições ATHIS)
+			if ( 'inscricoes' === $slug && preg_match( '/^insc_([a-z]+)_btn_off$/', $chave, $m ) ) {
+				if ( empty( $insc_marca ) ) {
+					echo '<input type="hidden" name="athis_insc_presente" value="1">';
+					$insc_marca = true;
+				}
+				athis_inscricoes_card_campos_html( $m[1] );
+			}
 		}
 		if ( 'rodape' === $slug ) {
 			athis_rd_campos_html(); // links das colunas do rodapé (inc/rodape.php)
@@ -128,6 +136,10 @@ add_action( 'admin_post_athis_salvar_secao', function () {
 		}
 	}
 	update_option( 'athis_textos', $salvos );
+	if ( ! empty( $_POST['athis_insc_presente'] ) ) { // só quando os campos de Inscrições vieram no envio
+		update_option( 'athis_inscricoes_urls', athis_inscricoes_limpar_urls( isset( $_POST['athis_inscricoes_urls'] ) ? wp_unslash( $_POST['athis_inscricoes_urls'] ) : array() ) );
+		update_option( 'athis_inscricoes_ativos', athis_inscricoes_limpar_ativos( isset( $_POST['athis_inscricoes_ativos'] ) ? wp_unslash( $_POST['athis_inscricoes_ativos'] ) : array() ) );
+	}
 	athis_rd_salvar(); // links do rodapé (campos c[...] do mesmo formulário)
 	wp_safe_redirect( add_query_arg( 'salvo', '1', athis_secoes_url( isset( $secoes[ $aberta ] ) ? $aberta : '' ) ) );
 	exit;
@@ -194,6 +206,30 @@ function athis_secoes_script( $tipos ) {
 			if (html) { valor = esc(valor).replace(/&lt;(\/?)(strong|em)&gt;/g, '<$1$2>'); }
 			iframe.contentWindow.postMessage({ athis: true, chave: chave, valor: valor, html: html, semFoco: !!semFoco }, window.location.origin);
 		};
+		// Inscrições: caixa "Mostrar este card" e link do formulário. Manda o estado completo (idempotente: pode repetir sem efeito colateral)
+		var insc = Array.prototype.slice.call(document.querySelectorAll('[data-previa-card]'));
+		var posta = function (alvo, valor, foco) {
+			if (iframe.contentWindow) { iframe.contentWindow.postMessage({ athis: true, acao: 'vis', alvo: alvo, valor: !!valor, foco: !!foco }, window.location.origin); }
+		};
+		var enviaInsc = function (focoEm) {
+			var algum = false;
+			insc.forEach(function (c) {
+				var k = c.getAttribute('data-previa-card'), u = document.querySelector('[data-previa-url="' + k + '"]');
+				var tem = !!u && /^https:\/\/\S+/i.test(u.value.trim()); // o site só aceita https
+				posta('insc_card_' + k, c.checked, focoEm === k && c.checked);
+				posta('insc_link_' + k, tem);
+				posta('insc_semlink_' + k, !tem);
+				if (c.checked) { algum = true; }
+			});
+			posta('insc_vazio', !algum);
+		};
+		var chaveInsc = function (e) { var el = e.target && e.target.closest ? e.target.closest('[data-previa-card],[data-previa-url]') : null; return el ? (el.getAttribute('data-previa-card') || el.getAttribute('data-previa-url')) : null; };
+		['input', 'change', 'focusin'].forEach(function (ev) {
+			document.getElementById('athis-s-form').addEventListener(ev, function (e) {
+				var k = chaveInsc(e);
+				if (k) { enviaInsc(ev === 'input' && e.target.type === 'url' ? null : k); }
+			});
+		});
 		var aberta = function () { return secoes.filter(function (s) { return s.open; })[0] || null; };
 		var foca = function (sec) {
 			var ch = sec ? chavesDe(sec)[0] : null;
@@ -241,6 +277,7 @@ function athis_secoes_script( $tipos ) {
 				if (sec.getAttribute('data-url') === paginaAtual) { chavesDe(sec).forEach(function (ch) { envia(ch, true); }); }
 			});
 			foca(aberta());
+			if (insc.length && (paginaAtual || '').indexOf('/inscricoes') > -1) { enviaInsc(null); } // aplica o que já foi mexido e ainda não foi salvo
 		});
 		// Seção aberta de início sem prévia (ex.: instrução do formulário)
 		var inicial = aberta();

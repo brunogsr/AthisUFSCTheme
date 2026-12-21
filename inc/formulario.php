@@ -543,8 +543,8 @@ function athis_form_lista() {
 	echo '</tbody></table>';
 }
 
-function athis_form_url_acao( $id, $acao ) {
-	return wp_nonce_url( admin_url( 'admin-post.php?action=athis_acao_conteudo&id=' . (int) $id . '&acao=' . $acao ), 'athis_acao_' . (int) $id );
+function athis_form_url_acao( $id, $acao, $secao = 0 ) { // $secao: ao terminar, volta para a tela dessa seção (Criar seções)
+	return wp_nonce_url( admin_url( 'admin-post.php?action=athis_acao_conteudo&id=' . (int) $id . '&acao=' . $acao . ( $secao ? '&sx=' . (int) $secao : '' ) ), 'athis_acao_' . (int) $id );
 }
 
 add_action( 'admin_post_athis_acao_conteudo', function () {
@@ -575,6 +575,11 @@ add_action( 'admin_post_athis_acao_conteudo', function () {
 		$msg = 'removido';
 	} else {
 		wp_die( 'Sem permissão.', 403 );
+	}
+	$sx = absint( $_GET['sx'] ?? 0 );
+	if ( $sx && 'athis_secao' === get_post_type( $sx ) && 'duplicado' !== $msg ) { // veio da tela da seção: volta para lá
+		wp_safe_redirect( athis_sx_url( array( 'modo' => 'editar', 'id' => $sx, 'msg' => 'item_' . $msg ) ) );
+		exit;
 	}
 	$args['msg'] = $msg;
 	wp_safe_redirect( add_query_arg( $args, admin_url( 'admin.php' ) ) );

@@ -195,14 +195,21 @@ function athis_ix_exemplos( $qtd = 3 ) {
 
 /* Bloco da página inicial para seções com itens (chamado por athis_sx_html) */
 function athis_ix_secao_html( $d, $previa, $fundo, $faixa, $etiqueta, $texto, $sobe, $id_html, $titulo ) {
-	$total = $d['id'] ? count( athis_ix_itens( $d['id'] ) ) : 0;
-	$itens = $d['id'] ? athis_ix_itens( $d['id'], max( 1, (int) $d['qtd'] ) ) : array();
-	if ( ! $itens ) {
-		if ( ! $previa ) {
+	if ( $previa ) {
+		// Prévia do painel: o item que está sendo digitado vem primeiro, depois os já cadastrados; sem nenhum, mostra exemplos
+		$reais = ! empty( $d['itens_id'] ) ? athis_ix_itens( $d['itens_id'] ) : array();
+		$novo  = ! empty( $d['previa_item'] ) ? array( $d['previa_item'] ) : array();
+		$itens = array_slice( array_merge( $novo, $reais ), 0, max( 1, (int) $d['qtd'] ) );
+		if ( ! $itens ) {
+			$itens = athis_ix_exemplos( $d['qtd'] ); // exatamente a quantidade escolhida
+		}
+		$total = count( $itens );
+	} else {
+		$total = $d['id'] ? count( athis_ix_itens( $d['id'] ) ) : 0;
+		$itens = $d['id'] ? athis_ix_itens( $d['id'], max( 1, (int) $d['qtd'] ) ) : array();
+		if ( ! $itens ) {
 			return ''; // seção sem itens publicados não aparece (evita um bloco vazio no site)
 		}
-		$itens = athis_ix_exemplos( $d['qtd'] ); // a prévia mostra exatamente a quantidade escolhida
-		$total = count( $itens );
 	}
 	$mais = '';
 	if ( $d['id'] && $total > count( $itens ) ) {
@@ -365,8 +372,13 @@ add_action( 'admin_post_athis_ix_salvar', function () {
 		wp_die( 'Sem permissão.', 403 );
 	}
 	check_admin_referer( 'athis_ix' );
+	athis_ix_processar( absint( $_POST['athis_secao_id'] ?? 0 ), null );
+} );
 
-	$sid = absint( $_POST['athis_secao_id'] ?? 0 );
+/* Cria ou atualiza um item a partir de $_POST/$_FILES (campos athis_*). Termina com redirecionamento.
+ * $inline = null quando vem do formulário de Novo conteúdo; ou array( 'volta' => url do erro, 'ok' => url do sucesso )
+ * quando vem da tela da própria seção (Criar seções), que só cria itens novos. Nonce e permissão: quem chama já checou. */
+function athis_ix_processar( $sid, $inline ) {
 	$sp  = $sid ? get_post( $sid ) : null;
 	if ( ! $sp || 'athis_secao' !== $sp->post_type ) {
 		wp_die( 'Seção inválida.', 400 );
@@ -376,16 +388,16 @@ add_action( 'admin_post_athis_ix_salvar', function () {
 		wp_die( 'Esta seção não tem itens.', 400 );
 	}
 	$existente = null;
-	$editar_id = absint( $_POST['athis_id'] ?? 0 );
+	$editar_id = $inline ? 0 : absint( $_POST['athis_id'] ?? 0 );
 	if ( $editar_id ) {
 		$existente = get_post( $editar_id );
 		if ( ! $existente || 'athis_item' !== $existente->post_type || (int) athis_meta( $editar_id, 'secao_id' ) !== $sid || ! current_user_can( 'edit_post', $editar_id ) ) {
 			wp_die( 'Sem permissão.', 403 );
 		}
 	}
-	$volta  = $existente
+	$volta  = $inline ? $inline['volta'] : ( $existente
 		? add_query_arg( array( 'page' => 'athis-novo', 'editar' => $editar_id ), admin_url( 'admin.php' ) )
-		: add_query_arg( array( 'page' => 'athis-novo', 'secao' => $sid ), admin_url( 'admin.php' ) );
+		: add_query_arg( array( 'page' => 'athis-novo', 'secao' => $sid ), admin_url( 'admin.php' ) ) );
 	$falha  = function ( $mensagem ) use ( $volta ) {
 		set_transient( 'athis_form_erro_' . get_current_user_id(), $mensagem, 120 );
 		wp_safe_redirect( $volta );
@@ -497,6 +509,10 @@ add_action( 'admin_post_athis_ix_salvar', function () {
 		}
 	}
 
+	if ( $inline ) {
+		wp_safe_redirect( $inline['ok'] );
+		exit;
+	}
 	wp_safe_redirect( add_query_arg( $existente ? array( 'page' => 'athis-novo', 'salvo' => $id ) : array( 'page' => 'athis-novo', 'feito' => $id ), admin_url( 'admin.php' ) ) );
 	exit;
-} );
+}

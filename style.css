@@ -683,7 +683,7 @@ body.admin-bar .navbar { top: 32px; }
 .insc-lista .container { position: relative; z-index: 2; }
 .insc-lista .atravessa { z-index: 3; left: calc(var(--margem) - 1.875rem); top: -4.5rem; width: clamp(5rem, 7vw, 7.5rem); }
 
-.insc-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr)); gap: 2rem; }
+.insc-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(16rem, 1fr)); gap: 2rem; }
 /* Cartão simples: branco, com a cor da opção em um detalhe (barra lateral e ícone) */
 .insc-card { display: flex; flex-direction: column; height: 100%; min-height: 27rem; padding: 2.4rem 2rem 2rem; background: var(--white); border-left: 0.5rem solid var(--c-casa); border-radius: 0.4rem 1.75rem 0.4rem 1.75rem; box-shadow: 0 0.5rem 1.25rem -0.5rem rgba(11, 31, 58, 0.25); transition: transform 0.3s ease, box-shadow 0.3s ease; }
 .insc-card:hover { transform: translateY(-0.3rem); box-shadow: var(--shadow-lg); }
@@ -777,7 +777,7 @@ a.insc-btn:hover { transform: translateY(-2px); box-shadow: var(--shadow-md); }
 .secao-extra.fundo-tom { --bg-secao: var(--c-claro); }
 .secao-extra.fundo-branco { --bg-secao: var(--white); }
 .secao-extra.fundo-escuro { --bg-secao: var(--ink); }
-.secao-extra:has(+ .library) { padding-bottom: 10rem; } /* a Biblioteca desenha as casinhas do telhado por cima da seção anterior */
+.secao-extra:has(+ .library) { padding-bottom: calc(var(--corte) + 11rem); } /* a Biblioteca desenha as casinhas do telhado por cima da seção anterior: reserva a altura delas (cresce com --corte) mais uma folga */
 .secao-faixa { position: absolute; top: 0; left: 0; right: 0; height: 0.5rem; background: var(--faixa); } /* separador padrão antes de cada seção nova */
 .secao-extra .section-title::after { content: ''; display: block; width: 4rem; height: 0.375rem; margin-top: 0.75rem; background: var(--c-casa); }
 .secao-chamada .section-title::after { display: none; }
