@@ -152,6 +152,12 @@ function athis_ix_destino( $item, $d ) {
 	return array( get_permalink( $item ), athis_meta( $item->ID, 'texto_link', 'Ver mais' ) );
 }
 
+/* Etiqueta "2026" / "Maio" ao lado do título (vazia se o campo não foi preenchido) */
+function athis_ix_periodo_html( $item ) {
+	$p = ! empty( $item->ID ) ? athis_meta( $item->ID, 'periodo' ) : ( $item->periodo ?? '' );
+	return $p ? ' <span class="item-periodo">' . esc_html( $p ) . '</span>' : '';
+}
+
 /* Um item. $exemplo = item de mentira para a prévia do painel */
 function athis_ix_card_html( $item, $d, $previa = false ) {
 	$sobe = $previa ? '' : ' sobe';
@@ -160,11 +166,11 @@ function athis_ix_card_html( $item, $d, $previa = false ) {
 		$acao = $url
 			? '<a class="item-doc-btn" href="' . esc_url( $url ) . '" target="_blank" rel="noopener">' . esc_html( $rotulo ) . ' →</a>'
 			: '<span class="item-doc-btn is-off">Arquivo indisponível</span>';
-		return '<li class="item-doc' . $sobe . '"><div class="item-doc-txt"><h3>' . esc_html( get_the_title( $item ) ) . '</h3><p>' . esc_html( get_the_excerpt( $item ) ) . '</p></div>' . $acao . '</li>';
+		return '<li class="item-doc' . $sobe . '"><div class="item-doc-txt"><h3>' . esc_html( get_the_title( $item ) ) . athis_ix_periodo_html( $item ) . '</h3><p>' . esc_html( get_the_excerpt( $item ) ) . '</p></div>' . $acao . '</li>';
 	}
 	$img = $previa ? '' : athis_imagem_url( $item->ID, 'large' );
 	list( $url, $rotulo ) = $previa ? array( '#', 'Ver mais' ) : athis_ix_destino( $item, $d );
-	return '<div class="exp-slot' . $sobe . '"><a class="exp-card ' . esc_attr( $d['cor'] ) . '" href="' . esc_url( $url ) . '"><div class="exp-img' . ( $img ? '' : ' no-img' ) . '"' . athis_bg_style( $img ) . '></div><div class="exp-content"><h3 class="exp-title">' . esc_html( get_the_title( $item ) ) . '</h3><p class="exp-desc">' . esc_html( get_the_excerpt( $item ) ) . '</p><span class="exp-link">' . esc_html( $rotulo ) . ' →</span></div></a></div>';
+	return '<div class="exp-slot' . $sobe . '"><a class="exp-card ' . esc_attr( $d['cor'] ) . '" href="' . esc_url( $url ) . '"><div class="exp-img' . ( $img ? '' : ' no-img' ) . '"' . athis_bg_style( $img ) . '></div><div class="exp-content"><h3 class="exp-title">' . esc_html( get_the_title( $item ) ) . '</h3>' . athis_ix_periodo_html( $item ) . '<p class="exp-desc">' . esc_html( get_the_excerpt( $item ) ) . '</p><span class="exp-link">' . esc_html( $rotulo ) . ' →</span></div></a></div>';
 }
 
 /* Grade ou lista com vários itens */
@@ -283,7 +289,7 @@ function athis_ix_formulario( $s, $item = null ) {
 	wp_nonce_field( 'athis_ix' );
 	echo '<h2 class="athis-f-h2">' . ( $item ? 'Editar item' : 'Novo item' ) . ' em: ' . esc_html( $s['titulo'] ) . '</h2>';
 	if ( $item ) {
-		echo '<div class="athis-f-aviso ' . ( 'publish' === $item->post_status ? 'ok' : 'erro' ) . '" style="margin-bottom:18px">' . ( 'publish' === $item->post_status ? 'Este item já está no site. As mudanças aparecem assim que você salvar.' : 'Este item ainda não está no site (aguarda revisão).' ) . '</div>';
+		echo '<div class="athis-f-aviso ' . ( 'publish' === $item->post_status ? 'ok' : 'erro' ) . '" style="margin-bottom:18px">' . ( 'publish' === $item->post_status ? 'Este item já está no site. As mudanças aparecem assim que você salvar.' : ( 'draft' === $item->post_status ? 'Este item está desativado (fora do site). Ative-o na lista de conteúdos quando quiser.' : 'Este item ainda não está no site (aguarda revisão).' ) ) . '</div>';
 	}
 	if ( $s['id'] && '1' !== $s['ativo'] ) {
 		echo '<div class="athis-f-aviso erro" style="margin-bottom:18px">A seção "' . esc_html( $s['titulo'] ) . '" está desativada. Os itens só aparecem no site quando ela for ativada.</div>';
@@ -291,6 +297,10 @@ function athis_ix_formulario( $s, $item = null ) {
 
 	athis_form_campo_inicio( 'athis_titulo', $docs ? 'Qual é o título do documento?' : 'Qual é o título do item?', $docs ? 'Ex.: Relatório anual 2025' : 'Ex.: Oficina de maquetes', true );
 	echo '<input type="text" id="athis_titulo" name="athis_titulo" maxlength="80" data-max="80" data-prev="titulo" required value="' . esc_attr( $item ? $item->post_title : '' ) . '">';
+	athis_form_campo_fim();
+
+	athis_form_campo_inicio( 'athis_periodo', 'Edição ou período (opcional)', 'Para conteúdo que se repete: "2026", "Maio" ou "3ª edição". Aparece pequeno junto ao título.', false );
+	echo '<input type="text" id="athis_periodo" name="athis_periodo" maxlength="30" data-max="30" placeholder="Ex.: 2026" value="' . esc_attr( $meta( 'periodo' ) ) . '">';
 	athis_form_campo_fim();
 
 	athis_form_campo_inicio( 'athis_resumo', 'Escreva um resumo curto', 'Aparece no card. Uma ou duas frases bastam.', true );
@@ -329,7 +339,7 @@ function athis_ix_formulario( $s, $item = null ) {
 	if ( $item && 'publish' === $item->post_status ) {
 		echo '<p class="athis-f-dica">Como já está no site, as alterações aparecem assim que você salvar.</p>';
 	} elseif ( current_user_can( 'publish_posts' ) ) {
-		echo '<label class="athis-f-check"><input type="checkbox" name="athis_publicar" value="1"> ' . ( $item ? 'Publicar ao salvar' : 'Publicar agora' ) . ' (se desmarcado, fica aguardando revisão)</label>';
+		echo '<label class="athis-f-check"><input type="checkbox" name="athis_publicar" value="1"> ' . ( $item ? ( 'draft' === $item->post_status ? 'Ativar no site ao salvar' : 'Publicar ao salvar' ) : 'Publicar agora' ) . ( ( $item && 'draft' === $item->post_status ) ? ' (se desmarcado, continua desativado)' : ' (se desmarcado, fica aguardando revisão)' ) . '</label>';
 	} else {
 		echo '<p class="athis-f-dica">Ao enviar, o item fica aguardando revisão da coordenação. Ele só aparece no site depois de publicado.</p>';
 	}
@@ -446,6 +456,12 @@ add_action( 'admin_post_athis_ix_salvar', function () {
 	}
 
 	update_post_meta( $id, '_athis_secao_id', $sid );
+	$per = mb_substr( sanitize_text_field( wp_unslash( $_POST['athis_periodo'] ?? '' ) ), 0, 30 );
+	if ( '' !== $per ) {
+		update_post_meta( $id, '_athis_periodo', $per );
+	} else {
+		delete_post_meta( $id, '_athis_periodo' );
+	}
 	if ( $docs ) {
 		if ( $pdf_id ) {
 			update_post_meta( $id, '_athis_arquivo_id', $pdf_id );

@@ -825,3 +825,7 @@ a.item-doc-btn:hover { background: var(--ink); color: var(--white); }
 	.item-doc { flex-direction: column; align-items: flex-start; gap: 0.75rem; padding: 1rem 1.1rem; }
 }
 .post-corpo > .container > .post-nav { margin-top: 2.5rem; }
+
+/* Período/edição de um item (ex.: 2026, Maio) */
+.item-periodo{display:inline-block;margin-left:.5rem;padding:.1rem .55rem;font-size:.75rem;font-weight:700;letter-spacing:.04em;text-transform:uppercase;background:var(--amarelo,#F5C800);color:#0B1F3A;vertical-align:middle;}
+.exp-card .item-periodo{margin:0 0 .5rem;}

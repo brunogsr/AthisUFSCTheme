@@ -120,10 +120,14 @@ function athis_form_tela() {
 	}
 
 	if ( 'publicado' === $msg ) {
-		echo '<div class="athis-f-aviso ok">Conteúdo publicado. Já aparece no site.</div>';
+		echo '<div class="athis-f-aviso ok">Conteúdo ativado. Já aparece no site.</div>';
+	} elseif ( 'desativado' === $msg ) {
+		echo '<div class="athis-f-aviso ok">Conteúdo desativado. Saiu do site, mas continua guardado e pode ser ativado de novo na lista abaixo.</div>';
+	} elseif ( 'duplicado' === $msg ) {
+		echo '<div class="athis-f-aviso ok">Cópia criada e <strong>desativada</strong> (ainda não aparece no site). Ajuste o que precisar e, quando quiser, clique em "Ativar" na lista de conteúdos.</div>';
 	} elseif ( $salvo && get_post( $salvo ) ) {
 		$ps = get_post( $salvo );
-		echo '<div class="athis-f-aviso ok">Alterações salvas em "' . esc_html( $ps->post_title ) . '".' . ( 'publish' === $ps->post_status ? ' <a href="' . esc_url( get_permalink( $ps ) ) . '" target="_blank" rel="noopener">Ver no site</a>' : ' Ainda aguarda revisão para ir ao site.' ) . '</div>';
+		echo '<div class="athis-f-aviso ok">Alterações salvas em "' . esc_html( $ps->post_title ) . '".' . ( 'publish' === $ps->post_status ? ' <a href="' . esc_url( get_permalink( $ps ) ) . '" target="_blank" rel="noopener">Ver no site</a>' : ( 'draft' === $ps->post_status ? ' Está desativado: clique em "Ativar" na lista para ir ao site.' : ' Ainda aguarda revisão para ir ao site.' ) ) . '</div>';
 	} elseif ( 'removido' === $msg ) {
 		echo '<div class="athis-f-aviso ok">Conteúdo removido do site. Ele foi para a lixeira e pode ser restaurado por um administrador.</div>';
 	}
@@ -211,7 +215,7 @@ function athis_form_formulario( $tipo, $editando = null ) {
 
 	echo '<h2 class="athis-f-h2">' . ( $editando ? 'Editar ' : 'Novo ' ) . esc_html( mb_strtolower( $t['nome'] ) ) . '</h2>';
 	if ( $editando ) {
-		echo '<div class="athis-f-aviso ' . ( 'publish' === $editando->post_status ? 'ok' : 'erro' ) . '" style="margin-bottom:18px">' . ( 'publish' === $editando->post_status ? 'Este conteúdo já está no site. As mudanças aparecem assim que você salvar.' : 'Este conteúdo ainda não está no site (aguarda revisão).' ) . '</div>';
+		echo '<div class="athis-f-aviso ' . ( 'publish' === $editando->post_status ? 'ok' : 'erro' ) . '" style="margin-bottom:18px">' . ( 'publish' === $editando->post_status ? 'Este conteúdo já está no site. As mudanças aparecem assim que você salvar.' : ( 'draft' === $editando->post_status ? 'Este conteúdo está desativado (fora do site). Ative-o na lista de conteúdos quando quiser.' : 'Este conteúdo ainda não está no site (aguarda revisão).' ) ) . '</div>';
 		if ( $formatado ) {
 			echo '<div class="athis-f-aviso erro" style="margin-bottom:18px">Este texto tem formatação especial (títulos, listas ou imagens) feita no editor do WordPress. Ao salvar por aqui, ela será simplificada em parágrafos.</div>';
 		}
@@ -297,7 +301,7 @@ function athis_form_formulario( $tipo, $editando = null ) {
 	if ( $editando && 'publish' === $editando->post_status ) {
 		echo '<p class="athis-f-dica">Como já está no site, as alterações aparecem assim que você salvar.</p>';
 	} elseif ( current_user_can( 'publish_posts' ) ) {
-		echo '<label class="athis-f-check"><input type="checkbox" name="athis_publicar" value="1"> ' . ( $editando ? 'Publicar ao salvar' : 'Publicar agora' ) . ' (se desmarcado, fica aguardando revisão)</label>';
+		echo '<label class="athis-f-check"><input type="checkbox" name="athis_publicar" value="1"> ' . ( $editando ? ( 'draft' === ( $editando->post_status ?? '' ) ? 'Ativar no site ao salvar' : 'Publicar ao salvar' ) : 'Publicar agora' ) . ( ( $editando && 'draft' === $editando->post_status ) ? ' (se desmarcado, continua desativado)' : ' (se desmarcado, fica aguardando revisão)' ) . '</label>';
 	} else {
 		echo '<p class="athis-f-dica">Ao enviar, o conteúdo fica aguardando revisão da coordenação. Ele só aparece no site depois de publicado.</p>';
 	}
@@ -508,7 +512,7 @@ function athis_form_lista() {
 		echo '<p class="athis-f-dica">Nada cadastrado ainda.</p>';
 		return;
 	}
-	$estados = array( 'publish' => 'No site', 'pending' => 'Aguardando revisão', 'draft' => 'Rascunho' );
+	$estados = array( 'publish' => 'No site', 'pending' => 'Aguardando revisão', 'draft' => 'Desativado' );
 	echo '<table class="widefat striped athis-f-lista"><thead><tr><th>Título</th><th>Tipo</th><th>Estado</th><th>Ações</th></tr></thead><tbody>';
 	foreach ( $itens as $p ) {
 		echo '<tr><td><strong>' . esc_html( $p->post_title ) . '</strong></td>';
@@ -519,11 +523,17 @@ function athis_form_lista() {
 		}
 		if ( 'publish' === $p->post_status ) {
 			echo '<a href="' . esc_url( get_permalink( $p ) ) . '" target="_blank" rel="noopener">Ver no site</a> ';
+			if ( current_user_can( 'publish_post', $p->ID ) ) {
+				printf( '<a class="button button-small" href="%s" onclick="return confirm(\'Desativar &quot;%s&quot;? Ele sai do site, mas continua guardado e pode ser ativado de novo.\');">Desativar</a> ', esc_url( athis_form_url_acao( $p->ID, 'desativar' ) ), esc_js( $p->post_title ) );
+			}
 		} else {
 			echo '<a href="' . esc_url( get_preview_post_link( $p ) ) . '" target="_blank" rel="noopener">Ver prévia</a> ';
 			if ( current_user_can( 'publish_post', $p->ID ) ) {
-				printf( '<a class="button button-small button-primary" href="%s">Publicar</a> ', esc_url( athis_form_url_acao( $p->ID, 'publicar' ) ) );
+				printf( '<a class="button button-small button-primary" href="%s">%s</a> ', esc_url( athis_form_url_acao( $p->ID, 'publicar' ) ), 'draft' === $p->post_status ? 'Ativar' : 'Publicar' );
 			}
+		}
+		if ( current_user_can( 'edit_post', $p->ID ) ) {
+			printf( '<a class="button button-small" href="%s">Duplicar</a> ', esc_url( athis_form_url_acao( $p->ID, 'duplicar' ) ) );
 		}
 		if ( current_user_can( 'delete_post', $p->ID ) ) {
 			printf( '<a class="button button-small" href="%s" onclick="return confirm(\'Tirar &quot;%s&quot; do site? Ele vai para a lixeira e pode ser restaurado por um administrador.\');">Remover</a>', esc_url( athis_form_url_acao( $p->ID, 'remover' ) ), esc_js( $p->post_title ) );
@@ -545,19 +555,54 @@ add_action( 'admin_post_athis_acao_conteudo', function () {
 	if ( ! $p || ! ( array_key_exists( $p->post_type, athis_form_tipos() ) || 'athis_item' === $p->post_type ) ) {
 		wp_die( 'Conteúdo inválido.', 400 );
 	}
-	$msg = '';
+	$msg  = '';
+	$args = array( 'page' => 'athis-novo' );
 	if ( 'publicar' === $acao && current_user_can( 'publish_post', $id ) ) {
 		wp_update_post( array( 'ID' => $id, 'post_status' => 'publish' ) );
 		$msg = 'publicado';
+	} elseif ( 'desativar' === $acao && 'publish' === $p->post_status && current_user_can( 'publish_post', $id ) ) {
+		wp_update_post( array( 'ID' => $id, 'post_status' => 'draft' ) ); // "desativado" = rascunho: sai do site e guarda tudo
+		$msg = 'desativado';
+	} elseif ( 'duplicar' === $acao && current_user_can( 'edit_post', $id ) ) {
+		$novo = athis_form_duplicar( $p );
+		if ( ! $novo ) {
+			wp_die( 'Não foi possível duplicar.', 500 );
+		}
+		$args['editar'] = $novo; // abre a cópia já para edição; ela nasce desativada
+		$msg = 'duplicado';
 	} elseif ( 'remover' === $acao && current_user_can( 'delete_post', $id ) ) {
 		wp_trash_post( $id );
 		$msg = 'removido';
 	} else {
 		wp_die( 'Sem permissão.', 403 );
 	}
-	wp_safe_redirect( add_query_arg( array( 'page' => 'athis-novo', 'msg' => $msg ), admin_url( 'admin.php' ) ) );
+	$args['msg'] = $msg;
+	wp_safe_redirect( add_query_arg( $args, admin_url( 'admin.php' ) ) );
 	exit;
 } );
+
+/* Cópia de um conteúdo: mesmos textos, foto e campos, sempre DESATIVADA (rascunho). Ativar é uma decisão à parte */
+function athis_form_duplicar( $p ) {
+	$novo = wp_insert_post( wp_slash( array(
+		'post_type'    => $p->post_type,
+		'post_status'  => 'draft',
+		'post_title'   => mb_substr( $p->post_title, 0, 70 ) . ' (cópia)',
+		'post_excerpt' => $p->post_excerpt,
+		'post_content' => $p->post_content,
+	) ), true );
+	if ( is_wp_error( $novo ) || ! $novo ) {
+		return 0;
+	}
+	foreach ( get_post_meta( $p->ID ) as $chave => $valores ) {
+		if ( in_array( $chave, array( '_edit_lock', '_edit_last', '_wp_old_slug' ), true ) ) {
+			continue;
+		}
+		foreach ( $valores as $v ) {
+			add_post_meta( $novo, $chave, wp_slash( maybe_unserialize( $v ) ) );
+		}
+	}
+	return (int) $novo;
+}
 
 /* ---------------- Visual e comportamento ---------------- */
 function athis_form_estilo() {
