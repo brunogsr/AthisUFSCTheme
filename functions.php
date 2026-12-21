@@ -11,7 +11,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-define( 'ATHIS_VERSION', '0.44' );
+define( 'ATHIS_VERSION', '0.45' );
 define( 'ATHIS_LIMITE_PDF_MB', 50 );
 
 /* ------------------------------------------------------------------
@@ -534,6 +534,7 @@ require_once get_template_directory() . '/inc/demo-data.php';
 /* Página de inscrições (links para formulários do Google) */
 require_once get_template_directory() . '/inc/textos.php';
 require_once get_template_directory() . '/inc/formulario.php';
+require_once get_template_directory() . '/inc/conteudos.php';
 require_once get_template_directory() . '/inc/secoes.php';
 require_once get_template_directory() . '/inc/secoes-extras.php';
 require_once get_template_directory() . '/inc/itens.php';

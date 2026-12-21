@@ -159,7 +159,7 @@ function athis_form_tela() {
 		echo '</div>';
 	}
 
-	athis_form_lista();
+	athis_ct_recentes(); // só os últimos; a lista completa fica em "Todos os conteúdos"
 	echo '</div>';
 }
 
@@ -497,54 +497,11 @@ add_action( 'admin_post_athis_novo_conteudo', function () {
 	exit;
 } );
 
-/* ---------------- Lista e ações (publicar / remover) ---------------- */
-function athis_form_lista() {
-	$tipos = athis_form_tipos();
-	$itens = get_posts( array(
-		'post_type'      => array_merge( array_keys( $tipos ), array( 'athis_item' ) ),
-		'post_status'    => array( 'publish', 'pending', 'draft' ),
-		'posts_per_page' => 50,
-		'orderby'        => 'date',
-		'order'          => 'DESC',
-	) );
-	echo '<h2 class="athis-f-h2" style="margin-top:2.5rem">Conteúdos cadastrados</h2>';
-	if ( ! $itens ) {
-		echo '<p class="athis-f-dica">Nada cadastrado ainda.</p>';
-		return;
-	}
-	$estados = array( 'publish' => 'No site', 'pending' => 'Aguardando revisão', 'draft' => 'Desativado' );
-	echo '<table class="widefat striped athis-f-lista"><thead><tr><th>Título</th><th>Tipo</th><th>Estado</th><th>Ações</th></tr></thead><tbody>';
-	foreach ( $itens as $p ) {
-		echo '<tr><td><strong>' . esc_html( $p->post_title ) . '</strong></td>';
-		echo '<td>' . esc_html( isset( $tipos[ $p->post_type ] ) ? $tipos[ $p->post_type ]['nome'] : athis_ix_rotulo( $p ) ) . '</td>';
-		echo '<td><span class="athis-f-estado ' . esc_attr( $p->post_status ) . '">' . esc_html( $estados[ $p->post_status ] ?? $p->post_status ) . '</span></td><td>';
-		if ( current_user_can( 'edit_post', $p->ID ) ) {
-			printf( '<a class="button button-small" href="%s">Editar</a> ', esc_url( add_query_arg( array( 'page' => 'athis-novo', 'editar' => $p->ID ), admin_url( 'admin.php' ) ) ) );
-		}
-		if ( 'publish' === $p->post_status ) {
-			echo '<a href="' . esc_url( get_permalink( $p ) ) . '" target="_blank" rel="noopener">Ver no site</a> ';
-			if ( current_user_can( 'publish_post', $p->ID ) ) {
-				printf( '<a class="button button-small" href="%s" onclick="return confirm(\'Desativar &quot;%s&quot;? Ele sai do site, mas continua guardado e pode ser ativado de novo.\');">Desativar</a> ', esc_url( athis_form_url_acao( $p->ID, 'desativar' ) ), esc_js( $p->post_title ) );
-			}
-		} else {
-			echo '<a href="' . esc_url( get_preview_post_link( $p ) ) . '" target="_blank" rel="noopener">Ver prévia</a> ';
-			if ( current_user_can( 'publish_post', $p->ID ) ) {
-				printf( '<a class="button button-small button-primary" href="%s">%s</a> ', esc_url( athis_form_url_acao( $p->ID, 'publicar' ) ), 'draft' === $p->post_status ? 'Ativar' : 'Publicar' );
-			}
-		}
-		if ( current_user_can( 'edit_post', $p->ID ) ) {
-			printf( '<a class="button button-small" href="%s">Duplicar</a> ', esc_url( athis_form_url_acao( $p->ID, 'duplicar' ) ) );
-		}
-		if ( current_user_can( 'delete_post', $p->ID ) ) {
-			printf( '<a class="button button-small" href="%s" onclick="return confirm(\'Tirar &quot;%s&quot; do site? Ele vai para a lixeira e pode ser restaurado por um administrador.\');">Remover</a>', esc_url( athis_form_url_acao( $p->ID, 'remover' ) ), esc_js( $p->post_title ) );
-		}
-		echo '</td></tr>';
-	}
-	echo '</tbody></table>';
-}
-
-function athis_form_url_acao( $id, $acao, $secao = 0 ) { // $secao: ao terminar, volta para a tela dessa seção (Criar seções)
-	return wp_nonce_url( admin_url( 'admin-post.php?action=athis_acao_conteudo&id=' . (int) $id . '&acao=' . $acao . ( $secao ? '&sx=' . (int) $secao : '' ) ), 'athis_acao_' . (int) $id );
+/* ---------------- Ações (publicar / desativar / duplicar / remover) ----------------
+ * A lista de conteúdos fica em inc/conteudos.php (tela "Todos os conteúdos"). */
+function athis_form_url_acao( $id, $acao, $secao = 0, $lista = array() ) { // $secao: ao terminar, volta para a tela dessa seção (Criar seções); $lista: filtros de "Todos os conteúdos" para voltar à mesma aba e página
+	$extra = ( $secao ? '&sx=' . (int) $secao : '' ) . ( $lista ? '&rl=' . rawurlencode( http_build_query( $lista ) ) : '' );
+	return wp_nonce_url( admin_url( 'admin-post.php?action=athis_acao_conteudo&id=' . (int) $id . '&acao=' . $acao . $extra ), 'athis_acao_' . (int) $id );
 }
 
 add_action( 'admin_post_athis_acao_conteudo', function () {
@@ -579,6 +536,18 @@ add_action( 'admin_post_athis_acao_conteudo', function () {
 	$sx = absint( $_GET['sx'] ?? 0 );
 	if ( $sx && 'athis_secao' === get_post_type( $sx ) && 'duplicado' !== $msg ) { // veio da tela da seção: volta para lá
 		wp_safe_redirect( athis_sx_url( array( 'modo' => 'editar', 'id' => $sx, 'msg' => 'item_' . $msg ) ) );
+		exit;
+	}
+	$rl = isset( $_GET['rl'] ) ? (string) wp_unslash( $_GET['rl'] ) : '';
+	if ( '' !== $rl && 'duplicado' !== $msg ) { // veio de "Todos os conteúdos": volta para a mesma aba, filtro e página
+		parse_str( $rl, $f );
+		$volta = array( 'msg' => $msg );
+		foreach ( array( 'tipo', 'estado', 's', 'pag' ) as $k ) { // só estes filtros são aceitos
+			if ( isset( $f[ $k ] ) && is_scalar( $f[ $k ] ) ) {
+				$volta[ $k ] = sanitize_text_field( (string) $f[ $k ] );
+			}
+		}
+		wp_safe_redirect( athis_ct_url( $volta ) );
 		exit;
 	}
 	$args['msg'] = $msg;
