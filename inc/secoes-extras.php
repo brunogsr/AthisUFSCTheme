@@ -4,7 +4,8 @@
  *
  * - Cada seção é uma "definição": formato, textos, cor, onde aparece e se está ativa.
  * - Guardada em um tipo de conteúdo interno (athis_secao), que não tem página pública.
- * - Formatos desta primeira versão (não geram itens): "texto com imagem" e "chamada com botão".
+ * - Formatos sem itens: "texto com imagem", "chamada com botão", "números em destaque" e "lista de etapas" (os números e as etapas ficam na própria seção).
+ * - Formatos com itens (cards, documentos): ver inc/itens.php.
  * - Ativar/desativar esconde a seção do site sem apagar nada (dá para reaproveitar depois).
  * - Tela: Seções do site > Criar seções (com prévia ao vivo do bloco que está sendo editado).
  */
@@ -49,6 +50,14 @@ function athis_sx_formatos() {
 			'ajuda' => 'Uma lista com título, resumo e botão para baixar o PDF ou abrir um link. Os itens são cadastrados em Novo conteúdo. Serve para editais, atas, relatórios.',
 			'itens' => true,
 		),
+		'numeros'      => array(
+			'nome'  => 'Números em destaque',
+			'ajuda' => 'Até 6 números grandes, cada um com uma legenda (ex.: "12" e "comunidades atendidas"). Você digita os números aqui mesmo. Serve para mostrar o alcance do programa.',
+		),
+		'etapas'       => array(
+			'nome'  => 'Lista de etapas ou links',
+			'ajuda' => 'Uma lista numerada com título, texto curto e um link opcional em cada linha (até 8). Serve para "como participar", cronograma e links úteis.',
+		),
 	);
 }
 
@@ -83,8 +92,40 @@ function athis_sx_exemplo( $formato ) {
 			'botao'    => 'Ver todos',
 			'alt'      => '',
 		),
+		'numeros'      => array(
+			'etiqueta' => 'Em números',
+			'titulo'   => 'O programa até agora',
+			'texto'    => '',
+			'botao'    => '',
+			'alt'      => '',
+			'num'      => athis_sx_linhas_exemplo( 'numeros' ),
+		),
+		'etapas'       => array(
+			'etiqueta' => 'Passo a passo',
+			'titulo'   => 'Como participar',
+			'texto'    => 'Siga as etapas abaixo.',
+			'botao'    => '',
+			'alt'      => '',
+			'eta'      => athis_sx_linhas_exemplo( 'etapas' ),
+		),
 	);
 	return $todos[ $formato ] ?? $todos['texto_imagem'];
+}
+
+/* Linhas de exemplo (números e etapas): servem de dica nos campos e de conteúdo na prévia */
+function athis_sx_linhas_exemplo( $formato ) {
+	if ( 'numeros' === $formato ) {
+		return array(
+			array( 'a' => '12', 'b' => 'comunidades atendidas' ),
+			array( 'a' => '40', 'b' => 'estudantes e voluntários' ),
+			array( 'a' => '8', 'b' => 'projetos concluídos' ),
+		);
+	}
+	return array(
+		array( 'a' => 'Leia o edital', 'b' => 'Veja requisitos, prazos e vagas.', 'c' => '' ),
+		array( 'a' => 'Preencha a inscrição', 'b' => 'O formulário leva poucos minutos.', 'c' => '' ),
+		array( 'a' => 'Acompanhe o resultado', 'b' => 'A lista é publicada no site.', 'c' => '' ),
+	);
 }
 
 /* Esta seção tem itens (cards ou documentos) cadastrados em Novo conteúdo? */
@@ -144,6 +185,8 @@ function athis_sx_padrao() {
 		'onde'      => 'biblioteca',
 		'qtd'       => 6,
 		'ordem'     => 10,
+		'num'       => array(), // números em destaque: linhas com a (número) e b (legenda)
+		'eta'       => array(), // etapas: linhas com a (título), b (texto) e c (link)
 	);
 }
 
@@ -186,6 +229,27 @@ function athis_sx_limpar( $in ) {
 	$d['qtd']      = max( 1, min( 12, (int) ( $in['qtd'] ?? $p['qtd'] ) ) );
 	$d['ordem']    = max( 0, min( 999, (int) ( $in['ordem'] ?? $p['ordem'] ) ) );
 
+	// Linhas repetidas: até 6 números e 8 etapas; linha toda vazia é descartada
+	$d['num'] = array();
+	foreach ( array_slice( is_array( $in['num'] ?? null ) ? $in['num'] : array(), 0, 6 ) as $l ) {
+		$l = is_array( $l ) ? $l : array();
+		$a = mb_substr( sanitize_text_field( $l['a'] ?? '' ), 0, 14 );
+		$b = mb_substr( sanitize_text_field( $l['b'] ?? '' ), 0, 60 );
+		if ( '' !== $a || '' !== $b ) {
+			$d['num'][] = array( 'a' => $a, 'b' => $b );
+		}
+	}
+	$d['eta'] = array();
+	foreach ( array_slice( is_array( $in['eta'] ?? null ) ? $in['eta'] : array(), 0, 8 ) as $l ) {
+		$l = is_array( $l ) ? $l : array();
+		$a = mb_substr( sanitize_text_field( $l['a'] ?? '' ), 0, 80 );
+		$b = mb_substr( sanitize_text_field( $l['b'] ?? '' ), 0, 200 );
+		$c = esc_url_raw( trim( $l['c'] ?? '' ), array( 'http', 'https' ) );
+		if ( '' !== $a || '' !== $b ) {
+			$d['eta'][] = array( 'a' => $a, 'b' => $b, 'c' => $c );
+		}
+	}
+
 	// A imagem precisa ser mesmo uma imagem da biblioteca de mídia
 	$img = absint( $in['imagem_id'] ?? 0 );
 	$d['imagem_id'] = ( $img && wp_attachment_is_image( $img ) ) ? $img : 0;
@@ -224,7 +288,7 @@ function athis_sx_ativas() {
 function athis_sx_html( $d, $previa = false ) {
 	if ( $previa ) { // campo vazio na prévia mostra o exemplo, para ver onde cada texto aparece
 		foreach ( athis_sx_exemplo( $d['formato'] ) as $k => $v ) {
-			if ( isset( $d[ $k ] ) && '' === $d[ $k ] ) {
+			if ( isset( $d[ $k ] ) && ( '' === $d[ $k ] || array() === $d[ $k ] ) ) {
 				$d[ $k ] = $v;
 			}
 		}
@@ -245,6 +309,14 @@ function athis_sx_html( $d, $previa = false ) {
 		return athis_ix_secao_html( $d, $previa, $fundo, $faixa, $etiqueta, $texto, $sobe, $id_html, $titulo );
 	}
 
+	if ( 'numeros' === $d['formato'] || 'etapas' === $d['formato'] ) {
+		$miolo = athis_sx_linhas_html( $d, $sobe );
+		if ( '' === $miolo ) {
+			return ''; // sem nenhuma linha preenchida, a seção não aparece (evita bloco vazio)
+		}
+		return '<section class="secao-extra secao-linhas secao-' . esc_attr( $d['formato'] ) . ' fundo-' . esc_attr( $fundo ) . ' ' . esc_attr( $d['cor'] ) . '" id="' . esc_attr( $id_html ) . '" aria-labelledby="' . esc_attr( $id_html ) . '-t">' . $faixa . '<div class="container"><div class="secao-cab' . $sobe . '">' . $etiqueta . '<h2 class="section-title" id="' . esc_attr( $id_html ) . '-t">' . esc_html( $titulo ) . '</h2>' . $texto . '</div>' . $miolo . '</div></section>';
+	}
+
 	if ( 'chamada' === $d['formato'] ) {
 		$botao = ( $d['botao'] && $d['link'] )
 			? '<a class="btn secao-btn" href="' . esc_url( $d['link'] ) . '">' . esc_html( $d['botao'] ) . '</a>'
@@ -261,6 +333,24 @@ function athis_sx_html( $d, $previa = false ) {
 	}
 	$classe = 'secao-grade' . ( 'esq' === $d['lado'] ? ' img-esq' : '' ) . ( $img ? '' : ' sem-img' );
 	return '<section class="secao-extra secao-texto-imagem fundo-' . esc_attr( $fundo ) . ' ' . esc_attr( $d['cor'] ) . '" id="' . esc_attr( $id_html ) . '" aria-labelledby="' . esc_attr( $id_html ) . '-t">' . $faixa . '<div class="container"><div class="' . esc_attr( $classe ) . '"><div class="secao-txt' . $sobe . '">' . $etiqueta . '<h2 class="section-title" id="' . esc_attr( $id_html ) . '-t">' . esc_html( $titulo ) . '</h2>' . $texto . '</div>' . $img . '</div></div></section>';
+}
+
+/* Miolo dos formatos "números" e "etapas" (as linhas ficam na própria seção) */
+function athis_sx_linhas_html( $d, $sobe ) {
+	$html = '';
+	if ( 'numeros' === $d['formato'] ) {
+		foreach ( $d['num'] as $l ) {
+			$html .= '<li class="num-item' . $sobe . '"><strong class="num-valor">' . esc_html( $l['a'] ) . '</strong><span class="num-leg">' . esc_html( $l['b'] ) . '</span></li>';
+		}
+		return $html ? '<ul class="num-grid">' . $html . '</ul>' : '';
+	}
+	$n = 0;
+	foreach ( $d['eta'] as $l ) {
+		$n++;
+		$link  = $l['c'] ? '<a class="etapa-link" href="' . esc_url( $l['c'] ) . '">Abrir →</a>' : '';
+		$html .= '<li class="etapa' . $sobe . '"><span class="etapa-n" aria-hidden="true">' . (int) $n . '</span><div class="etapa-txt"><h3>' . esc_html( $l['a'] ) . '</h3>' . ( $l['b'] ? '<p>' . esc_html( $l['b'] ) . '</p>' : '' ) . $link . '</div></li>';
+	}
+	return $html ? '<ol class="etapas">' . $html . '</ol>' : '';
 }
 
 /* Mostra, na página inicial, as seções ativas que ficam depois de um certo bloco */
@@ -409,6 +499,26 @@ function athis_sx_formulario( $d ) {
 	athis_sx_linha( 'Título', '<input type="text" name="d[titulo]" maxlength="120" class="widefat" required value="' . esc_attr( $d['titulo'] ) . '">' );
 	athis_sx_linha( 'Texto', '<textarea name="d[texto]" rows="5" maxlength="800" class="widefat">' . esc_textarea( $d['texto'] ) . '</textarea>', '', 'Até 800 caracteres. Linha em branco separa parágrafos.' );
 
+	// Linhas dos formatos "números" e "etapas" (campo vazio = linha ignorada)
+	echo '<div class="athis-sx-campo" data-formatos="numeros"><strong>Números (até 6)</strong><span class="description">Deixe vazia a linha que não for usar.</span>';
+	$ex = athis_sx_linhas_exemplo( 'numeros' );
+	$vis = max( 3, count( $d['num'] ) ); // 3 linhas à mostra (ou mais, se já há preenchidas); o resto abre no botão
+	for ( $i = 0; $i < 6; $i++ ) {
+		$l = $d['num'][ $i ] ?? array( 'a' => '', 'b' => '' );
+		echo '<div class="athis-sx-linha2' . ( $i >= $vis ? ' athis-sx-extra" hidden data-x="' : '' ) . '"><input type="text" name="d[num][' . $i . '][a]" maxlength="14" placeholder="' . esc_attr( isset( $ex[ $i ] ) ? 'Ex.: ' . $ex[ $i ]['a'] : '' ) . '" value="' . esc_attr( $l['a'] ) . '" aria-label="Número ' . ( $i + 1 ) . '"><input type="text" name="d[num][' . $i . '][b]" maxlength="60" placeholder="' . esc_attr( isset( $ex[ $i ] ) ? 'Ex.: ' . $ex[ $i ]['b'] : '' ) . '" value="' . esc_attr( $l['b'] ) . '" aria-label="Legenda ' . ( $i + 1 ) . '"></div>';
+	}
+	echo '<p><button type="button" class="button athis-sx-mais"' . ( $vis >= 6 ? ' hidden' : '' ) . '>+ Adicionar número</button></p>';
+	echo '</div>';
+	echo '<div class="athis-sx-campo" data-formatos="etapas"><strong>Etapas (até 8)</strong><span class="description">Título, texto curto e, se quiser, um link (https://...). Deixe vazia a linha que não for usar. A numeração é automática.</span>';
+	$ex = athis_sx_linhas_exemplo( 'etapas' );
+	$vis = max( 3, count( $d['eta'] ) );
+	for ( $i = 0; $i < 8; $i++ ) {
+		$l = $d['eta'][ $i ] ?? array( 'a' => '', 'b' => '', 'c' => '' );
+		echo '<div class="athis-sx-linha3' . ( $i >= $vis ? ' athis-sx-extra" hidden data-x="' : '' ) . '"><b>' . ( $i + 1 ) . '</b><input type="text" name="d[eta][' . $i . '][a]" maxlength="80" placeholder="' . esc_attr( isset( $ex[ $i ] ) ? 'Ex.: ' . $ex[ $i ]['a'] : '' ) . '" value="' . esc_attr( $l['a'] ) . '" aria-label="Título da etapa ' . ( $i + 1 ) . '"><input type="text" name="d[eta][' . $i . '][b]" maxlength="200" placeholder="' . esc_attr( isset( $ex[ $i ] ) ? 'Ex.: ' . $ex[ $i ]['b'] : '' ) . '" value="' . esc_attr( $l['b'] ) . '" aria-label="Texto da etapa ' . ( $i + 1 ) . '"><input type="url" name="d[eta][' . $i . '][c]" placeholder="Link (opcional)" value="' . esc_attr( $l['c'] ) . '" aria-label="Link da etapa ' . ( $i + 1 ) . '"></div>';
+	}
+	echo '<p><button type="button" class="button athis-sx-mais"' . ( $vis >= 8 ? ' hidden' : '' ) . '>+ Adicionar etapa</button></p>';
+	echo '</div>';
+
 	// Imagem (formato texto com imagem)
 	echo '<div class="athis-sx-campo" data-formatos="texto_imagem"><strong>Imagem</strong>';
 	echo '<input type="hidden" name="d[imagem_id]" id="athis-sx-img-id" value="' . (int) $d['imagem_id'] . '">';
@@ -464,6 +574,11 @@ function athis_sx_estilo() {
 		.athis-sx-campo label { display: block; }
 		.athis-sx-campo label > strong, .athis-sx-campo > strong { display: block; margin-bottom: 4px; }
 		.athis-sx-campo .description { display: block; margin-top: 3px; }
+		.athis-sx-linha2 { display: grid; grid-template-columns: 7rem 1fr; gap: 6px; margin-top: 6px; }
+		.athis-sx-linha3 { display: grid; grid-template-columns: 1.5rem 1fr; gap: 4px 6px; margin-top: 8px; padding-top: 8px; border-top: 1px solid #e0e3e7; }
+		.athis-sx-linha3 b { grid-row: span 3; align-self: center; text-align: center; }
+		.athis-sx-linha2 input, .athis-sx-linha3 input { width: 100%; }
+		.athis-sx-extra[hidden], .athis-sx-mais[hidden] { display: none; }
 		#athis-sx-img-previa img { max-width: 220px; height: auto; display: block; margin: 6px 0; border: 1px solid #c3c8cf; }
 		.athis-sx-previa { position: sticky; top: 42px; }
 		.athis-sx-previa h3 { margin: 0 0 4px; }
@@ -538,6 +653,15 @@ function athis_sx_script( $nonce, $ajudas, $exemplos ) {
 			quadro.open();
 		});
 		tirar.addEventListener('click', function () { idImg.value = ''; previa.innerHTML = ''; tirar.hidden = true; agenda(); });
+
+		// "+ Adicionar": abre a próxima linha escondida do grupo (números e etapas)
+		form.querySelectorAll('.athis-sx-mais').forEach(function (btn) {
+			btn.addEventListener('click', function () {
+				var g = btn.closest('.athis-sx-campo'), h = g.querySelector('.athis-sx-extra[hidden]');
+				if (h) { h.hidden = false; var i = h.querySelector('input'); if (i) { i.focus(); } }
+				if (!g.querySelector('.athis-sx-extra[hidden]')) { btn.hidden = true; }
+			});
+		});
 
 		aplicaFormato();
 		atualiza();

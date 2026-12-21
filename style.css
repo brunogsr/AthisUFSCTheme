@@ -829,3 +829,23 @@ a.item-doc-btn:hover { background: var(--ink); color: var(--white); }
 /* Período/edição de um item (ex.: 2026, Maio) */
 .item-periodo{display:inline-block;margin-left:.5rem;padding:.1rem .55rem;font-size:.75rem;font-weight:700;letter-spacing:.04em;text-transform:uppercase;background:var(--amarelo,#F5C800);color:#0B1F3A;vertical-align:middle;}
 .exp-card .item-periodo{margin:0 0 .5rem;}
+
+/* ---- Números em destaque e lista de etapas ---- */
+.secao-linhas.fundo-escuro .section-title, .secao-linhas.fundo-escuro .tag, .secao-linhas.fundo-escuro .secao-corpo { color: var(--white); }
+.num-grid { list-style: none; display: grid; grid-template-columns: repeat(auto-fill, minmax(11rem, 1fr)); gap: 1.25rem; }
+.num-item { padding: 1.5rem 1.25rem 1.4rem; background: var(--white); border-top: 0.4rem solid var(--c-casa); color: var(--ink); box-shadow: 0 6px 14px -10px rgba(11, 31, 58, 0.45); }
+.num-valor { display: block; font-size: clamp(2.5rem, 5vw, 3.75rem); font-weight: 800; line-height: 1; color: var(--c-ink); overflow-wrap: anywhere; }
+.num-leg { display: block; margin-top: 0.65rem; font-size: 1rem; line-height: 1.4; color: var(--text); overflow-wrap: anywhere; }
+.etapas { list-style: none; display: grid; gap: 0.75rem; max-width: 60rem; }
+.etapa { display: flex; align-items: flex-start; gap: 1.25rem; padding: 1.1rem 1.5rem; background: var(--white); border-left: 0.4rem solid var(--c-casa); color: var(--ink); box-shadow: 0 6px 14px -10px rgba(11, 31, 58, 0.45); }
+.etapa-n { flex: none; display: grid; place-items: center; width: 2.5rem; height: 2.5rem; background: var(--c-casa); color: var(--c-on); font-weight: 800; font-size: 1.125rem; }
+.etapa-txt { min-width: 0; }
+.etapa h3 { font-size: 1.125rem; line-height: 1.3; overflow-wrap: anywhere; }
+.etapa p { margin-top: 0.25rem; font-size: 0.9375rem; color: var(--text-lt); overflow-wrap: anywhere; }
+.etapa-link { display: inline-block; margin-top: 0.5rem; font-weight: 700; font-size: 0.9375rem; color: var(--ink); text-decoration: underline; text-underline-offset: 3px; }
+.etapa-link:hover { color: var(--c-ink); }
+@media (max-width: 768px) {
+	.num-grid { grid-template-columns: repeat(2, 1fr); gap: 0.75rem; }
+	.num-item { padding: 1.1rem 0.9rem; }
+	.etapa { gap: 0.9rem; padding: 1rem 1.1rem; }
+}
