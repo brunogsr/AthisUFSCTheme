@@ -27,7 +27,7 @@ function athis_textos_campos() {
 		// Início: conceito
 		'con_tag'     => array( 'Início: conceito', 'Etiqueta', 'Conceito', 'text' ),
 		'con_titulo'  => array( 'Início: conceito', 'Título', 'Muito além da construção', 'text' ),
-		'con_sub'     => array( 'Início: conceito', 'Subtítulo', 'A Assessoria Técnica em Habitação de Interesse Social (ATHIS) é um direito e uma ferramenta de transformação socioespacial gerida pela UFSC.', 'area' ),
+		'con_sub'     => array( 'Início: conceito', 'Subtítulo', 'A Assistência Técnica em Habitação de Interesse Social (ATHIS) é um direito e uma ferramenta de transformação socioespacial gerida pela UFSC.', 'area' ),
 		'k1_titulo'   => array( 'Início: conceito', 'Card 1, título', 'Escuta Ativa', 'text' ),
 		'k1_texto'    => array( 'Início: conceito', 'Card 1, texto', 'Processos participativos onde a comunidade é a protagonista das decisões sobre o seu próprio território.', 'area' ),
 		'k2_titulo'   => array( 'Início: conceito', 'Card 2, título', 'Projetos Integrados', 'text' ),
@@ -76,7 +76,7 @@ function athis_textos_campos() {
 		// Formulário do painel
 
 		// Rodapé
-		'rod_desc'    => array( 'Rodapé', 'Descrição ao lado do logo', 'Plataforma Institucional em Arquitetura, Urbanismo e Assessoria Técnica. Universidade Federal de Santa Catarina.', 'area' ),
+		'rod_desc'    => array( 'Rodapé', 'Descrição ao lado do logo', 'Plataforma Institucional em Arquitetura, Urbanismo e Assistência Técnica. Universidade Federal de Santa Catarina.', 'area' ),
 		'rod_email'   => array( 'Rodapé', 'E-mail de contato', 'athis@contato.ufsc.br', 'text' ),
 		'rod_cidade'  => array( 'Rodapé', 'Cidade e país', 'Florianópolis, SC - Brasil', 'text' ),
 	);

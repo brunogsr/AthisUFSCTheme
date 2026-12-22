@@ -52,7 +52,7 @@ function athis_secoes_url( $slug = '' ) {
 }
 
 add_action( 'admin_menu', function () {
-	add_menu_page( 'Seções do site', 'Seções do site', 'edit_others_posts', ATHIS_SECOES_PAGINA, 'athis_secoes_tela', 'dashicons-layout', 4 );
+	add_menu_page( 'Seções do site', 'ATHIS - Seções do site', 'edit_others_posts', ATHIS_SECOES_PAGINA, 'athis_secoes_tela', 'dashicons-layout', 4 );
 } );
 
 function athis_secoes_tela() {

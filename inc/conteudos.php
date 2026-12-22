@@ -17,8 +17,8 @@ const ATHIS_CT_POR_PAG = 15;
 
 add_action( 'admin_menu', function () {
 	// O 1º item do submenu repete a tela principal com um nome mais claro
-	add_submenu_page( 'athis-novo', 'Novo conteúdo ATHIS', 'Novo conteúdo', 'edit_posts', 'athis-novo', 'athis_form_tela' );
-	add_submenu_page( 'athis-novo', 'Todos os conteúdos', 'Todos os conteúdos', 'edit_posts', ATHIS_CT_PAGINA, 'athis_ct_tela' );
+	add_submenu_page( 'athis-novo', 'Novo conteúdo ATHIS', '&gt;&gt; Novo conteúdo', 'edit_posts', 'athis-novo', 'athis_form_tela' );
+	add_submenu_page( 'athis-novo', 'Todos os conteúdos', '&gt;&gt; Todos os conteúdos', 'edit_posts', ATHIS_CT_PAGINA, 'athis_ct_tela' );
 }, 20 );
 
 function athis_ct_url( $args = array() ) {

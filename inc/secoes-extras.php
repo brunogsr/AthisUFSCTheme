@@ -324,7 +324,11 @@ function athis_sx_html( $d, $previa = false ) {
 		return '<section class="secao-extra secao-chamada fundo-' . esc_attr( $fundo ) . ' ' . esc_attr( $d['cor'] ) . '" id="' . esc_attr( $id_html ) . '" aria-labelledby="' . esc_attr( $id_html ) . '-t">' . $faixa . '<div class="container"><div class="secao-chamada-in' . $sobe . '"><div class="secao-chamada-txt">' . $etiqueta . '<h2 class="section-title" id="' . esc_attr( $id_html ) . '-t">' . esc_html( $titulo ) . '</h2>' . $texto . '</div>' . $botao . '</div></div></section>';
 	}
 
-	// Texto com imagem
+	// Texto com imagem (o botão é opcional: só aparece com texto e link; na prévia basta o texto)
+	$botao = ( $d['botao'] && $d['link'] )
+		? '<a class="btn secao-btn" href="' . esc_url( $d['link'] ) . '">' . esc_html( $d['botao'] ) . '</a>'
+		: ( $previa && $d['botao'] ? '<span class="btn secao-btn">' . esc_html( $d['botao'] ) . '</span>' : '' );
+	$botao = $botao ? '<div class="secao-acao">' . $botao . '</div>' : '';
 	$img = '';
 	if ( $d['imagem_id'] ) {
 		$img = '<figure class="secao-img' . $sobe . '">' . wp_get_attachment_image( $d['imagem_id'], 'large', false, array( 'alt' => $d['alt'], 'loading' => 'lazy' ) ) . '</figure>';
@@ -332,7 +336,7 @@ function athis_sx_html( $d, $previa = false ) {
 		$img = '<figure class="secao-img secao-img-vazia' . $sobe . '"><span>Imagem</span></figure>';
 	}
 	$classe = 'secao-grade' . ( 'esq' === $d['lado'] ? ' img-esq' : '' ) . ( $img ? '' : ' sem-img' );
-	return '<section class="secao-extra secao-texto-imagem fundo-' . esc_attr( $fundo ) . ' ' . esc_attr( $d['cor'] ) . '" id="' . esc_attr( $id_html ) . '" aria-labelledby="' . esc_attr( $id_html ) . '-t">' . $faixa . '<div class="container"><div class="' . esc_attr( $classe ) . '"><div class="secao-txt' . $sobe . '">' . $etiqueta . '<h2 class="section-title" id="' . esc_attr( $id_html ) . '-t">' . esc_html( $titulo ) . '</h2>' . $texto . '</div>' . $img . '</div></div></section>';
+	return '<section class="secao-extra secao-texto-imagem fundo-' . esc_attr( $fundo ) . ' ' . esc_attr( $d['cor'] ) . '" id="' . esc_attr( $id_html ) . '" aria-labelledby="' . esc_attr( $id_html ) . '-t">' . $faixa . '<div class="container"><div class="' . esc_attr( $classe ) . '"><div class="secao-txt' . $sobe . '">' . $etiqueta . '<h2 class="section-title" id="' . esc_attr( $id_html ) . '-t">' . esc_html( $titulo ) . '</h2>' . $texto . $botao . '</div>' . $img . '</div></div></section>';
 }
 
 /* Miolo dos formatos "números" e "etapas" (as linhas ficam na própria seção) */
@@ -367,8 +371,8 @@ function athis_sx_exibir( $onde ) {
  * ---------------------------------------------------------------- */
 add_action( 'admin_menu', function () {
 	// O 1º item do submenu repete a tela principal com um nome mais claro
-	add_submenu_page( ATHIS_SECOES_PAGINA, 'Textos das seções', 'Textos das seções', 'edit_others_posts', ATHIS_SECOES_PAGINA, 'athis_secoes_tela' );
-	add_submenu_page( ATHIS_SECOES_PAGINA, 'Criar seções', 'Criar seções', 'edit_others_posts', ATHIS_SX_PAGINA, 'athis_sx_tela' );
+	add_submenu_page( ATHIS_SECOES_PAGINA, 'Textos das seções', '&gt;&gt; Seções principais', 'edit_others_posts', ATHIS_SECOES_PAGINA, 'athis_secoes_tela' );
+	add_submenu_page( ATHIS_SECOES_PAGINA, 'Criar seções', '&gt;&gt; Seções personalizadas', 'edit_others_posts', ATHIS_SX_PAGINA, 'athis_sx_tela' );
 }, 20 );
 
 function athis_sx_url( $args = array() ) {
@@ -380,9 +384,9 @@ function athis_sx_url_itens( $id ) {
 	return athis_sx_url( array( 'modo' => 'editar', 'id' => (int) $id ) ) . '#athis-sx-itens';
 }
 
-function athis_sx_url_acao( $acao, $id ) {
+function athis_sx_url_acao( $acao, $id, $lista = array() ) {
 	return wp_nonce_url(
-		add_query_arg( array( 'action' => 'athis_sx_acao', 'acao' => $acao, 'id' => $id ), admin_url( 'admin-post.php' ) ),
+		add_query_arg( array_merge( array( 'action' => 'athis_sx_acao', 'acao' => $acao, 'id' => $id ), $lista ? array( 'rl' => $lista ) : array() ), admin_url( 'admin-post.php' ) ),
 		'athis_sx_' . $acao . '_' . $id
 	);
 }
@@ -436,6 +440,53 @@ function athis_sx_tela() {
 	echo '</div>';
 }
 
+/* Filtros da lista (formato, onde aparece, situação, busca, página): só valores conhecidos passam */
+function athis_sx_filtros( $bruto = null ) {
+	$bruto = is_array( $bruto ) ? $bruto : $_GET; // phpcs:ignore WordPress.Security.NonceVerification -- só leitura de filtros
+	$bruto = wp_unslash( $bruto );
+	$f     = array();
+	$fmt   = sanitize_key( $bruto['formato'] ?? '' );
+	if ( $fmt && isset( athis_sx_formatos()[ $fmt ] ) ) {
+		$f['formato'] = $fmt;
+	}
+	$onde = sanitize_key( $bruto['onde'] ?? '' );
+	if ( $onde && isset( athis_sx_lugares()[ $onde ] ) ) {
+		$f['onde'] = $onde;
+	}
+	$estado = sanitize_key( $bruto['estado'] ?? '' );
+	if ( in_array( $estado, array( 'ativa', 'inativa' ), true ) ) {
+		$f['estado'] = $estado;
+	}
+	$busca = sanitize_text_field( $bruto['s'] ?? '' );
+	if ( '' !== $busca ) {
+		$f['s'] = $busca;
+	}
+	$pag = absint( $bruto['pag'] ?? 0 );
+	if ( $pag > 1 ) {
+		$f['pag'] = $pag;
+	}
+	return $f;
+}
+
+/* Seções que passam pelos filtros */
+function athis_sx_filtrar( $todas, $f ) {
+	return array_values( array_filter( $todas, function ( $d ) use ( $f ) {
+		if ( isset( $f['formato'] ) && $d['formato'] !== $f['formato'] ) {
+			return false;
+		}
+		if ( isset( $f['onde'] ) && $d['onde'] !== $f['onde'] ) {
+			return false;
+		}
+		if ( isset( $f['estado'] ) && ( '1' === $d['ativo'] ) !== ( 'ativa' === $f['estado'] ) ) {
+			return false;
+		}
+		if ( isset( $f['s'] ) && false === mb_stripos( $d['titulo'] . ' ' . $d['etiqueta'], $f['s'] ) ) {
+			return false;
+		}
+		return true;
+	} ) );
+}
+
 function athis_sx_lista() {
 	$todas = athis_sx_todas();
 	echo '<p>Crie blocos novos para a página inicial sem mexer em código. Uma seção <strong>desativada</strong> some do site mas fica guardada, para ser reaproveitada (por exemplo, um evento que se repete todo ano). Para textos que já existem no site (títulos e legendas), use <a href="' . esc_url( admin_url( 'admin.php?page=' . ATHIS_SECOES_PAGINA ) ) . '">Textos das seções</a>.</p>';
@@ -447,29 +498,103 @@ function athis_sx_lista() {
 	}
 	$formatos = athis_sx_formatos();
 	$lugares  = athis_sx_lugares();
-	echo '<table class="widefat striped athis-sx-tabela"><thead><tr><th>Seção</th><th>Formato</th><th>Onde aparece</th><th>Situação</th><th>Ações</th></tr></thead><tbody>';
-	foreach ( $todas as $d ) {
-		$ativa = '1' === $d['ativo'];
-		printf(
-			'<tr class="%s"><td><strong><a href="%s">%s</a></strong></td><td>%s</td><td>%s</td><td><span class="athis-sx-sit %s">%s</span></td><td class="athis-sx-acoes"><a href="%s">Editar</a>%s · <a href="%s">%s</a> · <a href="%s">Duplicar</a> · <a href="%s" class="athis-sx-remover" data-titulo="%s">Remover</a></td></tr>',
-			$ativa ? '' : 'inativa',
-			esc_url( athis_sx_url( array( 'modo' => 'editar', 'id' => $d['id'] ) ) ),
-			esc_html( $d['titulo'] ),
-			esc_html( ( $formatos[ $d['formato'] ]['nome'] ?? $d['formato'] ) . ( athis_sx_gera_itens( $d ) ? ' · ' . athis_ix_contar( $d['id'] ) . ' itens' : '' ) ),
-			esc_html( $lugares[ $d['onde'] ] ?? '' ),
-			$ativa ? 'on' : 'off',
-			$ativa ? 'Ativa' : 'Inativa',
-			esc_url( athis_sx_url( array( 'modo' => 'editar', 'id' => $d['id'] ) ) ),
-			athis_sx_gera_itens( $d ) ? ' · <a href="' . esc_url( athis_sx_url_itens( $d['id'] ) ) . '"><strong>+ Adicionar item</strong></a>' : '',
-			esc_url( athis_sx_url_acao( $ativa ? 'desativar' : 'ativar', $d['id'] ) ),
-			$ativa ? 'Desativar' : 'Ativar',
-			esc_url( athis_sx_url_acao( 'duplicar', $d['id'] ) ),
-			esc_url( athis_sx_url_acao( 'remover', $d['id'] ) ),
-			esc_attr( $d['titulo'] )
-		);
+	$f        = athis_sx_filtros();
+	$sem_pag  = array_diff_key( $f, array( 'pag' => 1 ) );
+	$com      = function ( $mudar ) use ( $sem_pag ) { // endereço da lista com um filtro trocado (e de volta à página 1)
+		$a = array_merge( $sem_pag, $mudar );
+		return athis_sx_url( array_filter( $a, function ( $v ) { return '' !== $v && null !== $v; } ) );
+	};
+
+	// Abas por formato (contam respeitando os outros filtros)
+	echo '<h2 class="nav-tab-wrapper athis-sx-abas">';
+	printf( '<a class="nav-tab%s" href="%s">Todas <small>(%d)</small></a>', isset( $f['formato'] ) ? '' : ' nav-tab-active', esc_url( $com( array( 'formato' => null ) ) ), count( athis_sx_filtrar( $todas, array_diff_key( $f, array( 'formato' => 1 ) ) ) ) );
+	foreach ( $formatos as $chave => $fm ) {
+		printf( '<a class="nav-tab%s" href="%s">%s <small>(%d)</small></a>', ( $f['formato'] ?? '' ) === $chave ? ' nav-tab-active' : '', esc_url( $com( array( 'formato' => $chave ) ) ), esc_html( $fm['nome'] ), count( athis_sx_filtrar( $todas, array_merge( $f, array( 'formato' => $chave ) ) ) ) );
 	}
-	echo '</tbody></table>';
+	echo '</h2>';
+
+	// Filtros: onde aparece e situação
+	$linha = function ( $rotulo, $param, $opcoes ) use ( $f, $todas, $com ) {
+		echo '<ul class="subsubsub athis-sx-filtro"><li class="athis-sx-rot">' . esc_html( $rotulo ) . ' </li>';
+		$partes = array();
+		$atual  = $f[ $param ] ?? '';
+		$partes[] = sprintf( '<li><a href="%s"%s>Todos <span class="count">(%d)</span></a>', esc_url( $com( array( $param => null ) ) ), '' === $atual ? ' class="current"' : '', count( athis_sx_filtrar( $todas, array_diff_key( $f, array( $param => 1 ) ) ) ) );
+		foreach ( $opcoes as $chave => $nome ) {
+			$partes[] = sprintf( '<li><a href="%s"%s>%s <span class="count">(%d)</span></a>', esc_url( $com( array( $param => $chave ) ) ), $atual === $chave ? ' class="current"' : '', esc_html( $nome ), count( athis_sx_filtrar( $todas, array_merge( $f, array( $param => $chave ) ) ) ) );
+		}
+		echo implode( ' | </li>', $partes ) . '</li></ul><br class="clear">';
+	};
+	$linha( 'Onde aparece:', 'onde', $lugares );
+	$linha( 'Situação:', 'estado', array( 'ativa' => 'Ativas', 'inativa' => 'Inativas' ) );
+
+	// Busca
+	echo '<form method="get" class="athis-sx-busca"><input type="hidden" name="page" value="' . esc_attr( ATHIS_SX_PAGINA ) . '">';
+	foreach ( array( 'formato', 'onde', 'estado' ) as $k ) {
+		if ( isset( $f[ $k ] ) ) {
+			echo '<input type="hidden" name="' . esc_attr( $k ) . '" value="' . esc_attr( $f[ $k ] ) . '">';
+		}
+	}
+	echo '<input type="search" name="s" value="' . esc_attr( $f['s'] ?? '' ) . '" placeholder="Buscar pelo título"> <button class="button">Buscar</button>';
+	if ( isset( $f['s'] ) ) {
+		echo ' <a href="' . esc_url( $com( array( 's' => null ) ) ) . '">Limpar busca</a>';
+	}
+	echo '</form>';
+
+	$lista = athis_sx_filtrar( $todas, $f );
+	$por   = 15;
+	$total = count( $lista );
+	$paginas = max( 1, (int) ceil( $total / $por ) );
+	$pag   = min( $f['pag'] ?? 1, $paginas );
+	$lista = array_slice( $lista, ( $pag - 1 ) * $por, $por );
+	$volta = array_diff_key( $f, array( 'pag' => 1 ) );
+	$volta = $pag > 1 ? array_merge( $volta, array( 'pag' => $pag ) ) : $volta;
+
+	if ( ! $lista ) {
+		echo '<p class="description" style="margin-top:1rem">Nenhuma seção neste filtro. <a href="' . esc_url( athis_sx_url() ) . '">Ver todas</a></p>';
+	} else {
+		echo '<table class="widefat striped athis-sx-tabela"><thead><tr><th>Seção</th><th>Formato</th><th>Onde aparece</th><th>Situação</th><th>Ações</th></tr></thead><tbody>';
+		foreach ( $lista as $d ) {
+			$ativa = '1' === $d['ativo'];
+			printf(
+				'<tr class="%s"><td><strong><a href="%s">%s</a></strong></td><td>%s</td><td>%s</td><td><span class="athis-sx-sit %s">%s</span></td><td class="athis-sx-acoes"><a href="%s">Editar</a>%s · <a href="%s">%s</a> · <a href="%s">Duplicar</a> · <a href="%s" class="athis-sx-remover" data-titulo="%s">Remover</a></td></tr>',
+				$ativa ? '' : 'inativa',
+				esc_url( athis_sx_url( array( 'modo' => 'editar', 'id' => $d['id'] ) ) ),
+				esc_html( $d['titulo'] ),
+				esc_html( ( $formatos[ $d['formato'] ]['nome'] ?? $d['formato'] ) . ( athis_sx_gera_itens( $d ) ? ' · ' . athis_ix_contar( $d['id'] ) . ' itens' : '' ) ),
+				esc_html( $lugares[ $d['onde'] ] ?? '' ),
+				$ativa ? 'on' : 'off',
+				$ativa ? 'Ativa' : 'Inativa',
+				esc_url( athis_sx_url( array( 'modo' => 'editar', 'id' => $d['id'] ) ) ),
+				athis_sx_gera_itens( $d ) ? ' · <a href="' . esc_url( athis_sx_url_itens( $d['id'] ) ) . '"><strong>+ Adicionar item</strong></a>' : '',
+				esc_url( athis_sx_url_acao( $ativa ? 'desativar' : 'ativar', $d['id'], $volta ) ),
+				$ativa ? 'Desativar' : 'Ativar',
+				esc_url( athis_sx_url_acao( 'duplicar', $d['id'], $volta ) ),
+				esc_url( athis_sx_url_acao( 'remover', $d['id'], $volta ) ),
+				esc_attr( $d['titulo'] )
+			);
+		}
+		echo '</tbody></table>';
+	}
+
+	if ( $paginas > 1 ) {
+		$links = paginate_links( array(
+			'base'      => add_query_arg( 'pag', '%#%', $com( array() ) ),
+			'format'    => '',
+			'current'   => $pag,
+			'total'     => $paginas,
+			'prev_text' => '&laquo;',
+			'next_text' => '&raquo;',
+		) );
+		echo '<div class="tablenav"><div class="tablenav-pages"><span class="displaying-num">' . (int) $total . ' seções</span> ' . $links . '</div></div>';
+	}
 	?>
+	<style>
+		.athis-sx-abas { max-width: 1100px; }
+		.athis-sx-abas small { color: #787c82; font-weight: 400; }
+		.athis-sx-filtro { float: none; display: block; margin: 8px 0 0; }
+		.athis-sx-filtro .athis-sx-rot { font-weight: 600; margin-right: 4px; }
+		.athis-sx-busca { margin: 12px 0; }
+	</style>
 	<script>
 	document.querySelectorAll('.athis-sx-remover').forEach(function (a) {
 		a.addEventListener('click', function (e) {
@@ -543,10 +668,10 @@ function athis_sx_formulario( $d ) {
 	athis_sx_linha( 'Lado da imagem', '<select name="d[lado]"><option value="dir"' . selected( $d['lado'], 'dir', false ) . '>Direita</option><option value="esq"' . selected( $d['lado'], 'esq', false ) . '>Esquerda</option></select>', 'texto_imagem' );
 
 	// Botão (formato chamada)
-	athis_sx_linha( 'Texto do botão', '<input type="text" name="d[botao]" maxlength="40" class="widefat" value="' . esc_attr( $d['botao'] ) . '">', 'chamada cards documentos', 'Chamada: o texto do botão (ex.: "Quero participar"). Cards e documentos: o botão para a página da seção (em branco: "Ver todos").' );
+	athis_sx_linha( 'Texto do botão', '<input type="text" name="d[botao]" maxlength="40" class="widefat" value="' . esc_attr( $d['botao'] ) . '">', 'texto_imagem chamada cards documentos', 'Texto com imagem e chamada: o texto do botão (ex.: "Quero participar"); sem texto, não há botão. Cards e documentos: o botão para a página da seção (em branco: "Ver todos").' );
 	athis_sx_linha( 'Quantos itens na página inicial', '<input type="number" name="d[qtd]" min="1" max="12" value="' . (int) $d['qtd'] . '" class="small-text">', 'cards documentos', 'Os mais recentes aparecem na página inicial; os demais ficam na página da seção.' );
 	athis_sx_itens_box( $d ); // itens da seção (cards e documentos): lista e cadastro aqui mesmo
-	athis_sx_linha( 'Link do botão', '<input type="url" name="d[link]" class="widefat" placeholder="https://..." value="' . esc_attr( $d['link'] ) . '">', 'chamada', 'Sem link, o botão não aparece no site.' );
+	athis_sx_linha( 'Link do botão', '<input type="url" name="d[link]" class="widefat" placeholder="https://..." value="' . esc_attr( $d['link'] ) . '">', 'texto_imagem chamada', 'Para onde o botão leva. Sem link, o botão não aparece no site.' );
 
 	// Aparência e lugar
 	$cores = '';
@@ -820,9 +945,10 @@ add_action( 'admin_post_athis_sx_acao', function () {
 	if ( ! current_user_can( 'edit_others_posts' ) ) {
 		wp_die( 'Sem permissão.', 403 );
 	}
-	$post = get_post( $id );
+	$volta = athis_sx_filtros( isset( $_GET['rl'] ) && is_array( $_GET['rl'] ) ? wp_unslash( $_GET['rl'] ) : array() ); // lista filtrada de onde o usuário veio
+	$post  = get_post( $id );
 	if ( ! $post || 'athis_secao' !== $post->post_type ) {
-		wp_safe_redirect( athis_sx_url() );
+		wp_safe_redirect( athis_sx_url( $volta ) );
 		exit;
 	}
 	$d = athis_sx_dados( $post );
@@ -841,19 +967,27 @@ add_action( 'admin_post_athis_sx_acao', function () {
 		if ( $novo && ! is_wp_error( $novo ) ) {
 			$d['ativo'] = '0'; // a cópia nasce desativada, para ser ajustada antes de aparecer
 			update_post_meta( $novo, '_athis_secao', wp_slash( array_diff_key( $d, array( 'id' => 1, 'titulo' => 1, 'ordem' => 1 ) ) ) );
+			// Cards e documentos: os itens vão junto. Como a seção nasce desativada, eles não aparecem no site até ela ser ativada
+			foreach ( get_posts( array( 'post_type' => 'athis_item', 'post_status' => array( 'publish', 'pending', 'draft' ), 'posts_per_page' => -1, 'meta_key' => '_athis_secao_id', 'meta_value' => (int) $id, 'orderby' => 'date', 'order' => 'ASC' ) ) as $item ) {
+				$copia = athis_form_duplicar( $item );
+				if ( $copia ) {
+					update_post_meta( $copia, '_athis_secao_id', (int) $novo );
+					wp_update_post( array( 'ID' => $copia, 'post_title' => wp_slash( $item->post_title ), 'post_status' => $item->post_status ) ); // mesmo título e estado do original
+				}
+			}
 		}
 		$msg = 'duplicada';
 	} elseif ( 'remover' === $acao ) {
 		if ( athis_ix_contar( $id ) ) {
-			wp_safe_redirect( athis_sx_url( array( 'msg' => 'comitens' ) ) );
+			wp_safe_redirect( athis_sx_url( array_merge( $volta, array( 'msg' => 'comitens' ) ) ) );
 			exit;
 		}
 		wp_delete_post( $id, true );
 		$msg = 'removida';
 	} else {
-		wp_safe_redirect( athis_sx_url() );
+		wp_safe_redirect( athis_sx_url( $volta ) );
 		exit;
 	}
-	wp_safe_redirect( athis_sx_url( array( 'msg' => $msg ) ) );
+	wp_safe_redirect( athis_sx_url( array_merge( $volta, array( 'msg' => $msg ) ) ) );
 	exit;
 } );

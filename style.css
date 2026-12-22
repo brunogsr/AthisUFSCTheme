@@ -799,6 +799,7 @@ a.insc-btn:hover { transform: translateY(-2px); box-shadow: var(--shadow-md); }
 .secao-chamada-txt { min-width: 0; }
 .secao-btn { flex: none; background: var(--white); color: var(--ink); border: 2px solid var(--ink); border-radius: 0; }
 a.secao-btn:hover { background: var(--ink); color: var(--white); }
+.secao-acao { margin-top: 1.5rem; }
 @media (max-width: 768px) {
 	.secao-extra { padding: 3.5rem 0 3.75rem; }
 	.secao-grade { grid-template-columns: 1fr; gap: 2rem; }
@@ -878,3 +879,8 @@ a.item-doc-btn:hover { background: var(--ink); color: var(--white); }
 .proj-paginas { display: flex; flex-wrap: wrap; justify-content: center; gap: 0.5rem; margin-top: 3rem; }
 .proj-paginas .page-numbers { min-width: 2.75rem; padding: 0.6rem 0.9rem; text-align: center; border: 2px solid var(--ink); border-radius: 6px; font-weight: 600; color: var(--ink); }
 .proj-paginas .page-numbers.current, .proj-paginas a.page-numbers:hover { background: var(--ink); color: var(--white); }
+
+/* Cards de seção sem foto: ficam compactos, em vez de um bloco colorido alto e vazio */
+@media (min-width: 641px) {
+	.secao-itens .exp-slot .exp-img.no-img { height: 4.5rem; }
+}

@@ -72,7 +72,7 @@ function athis_form_perguntas() {
 
 /* ---------------- Menu ---------------- */
 add_action( 'admin_menu', function () {
-	add_menu_page( 'Novo conteúdo ATHIS', 'Novo conteúdo', 'edit_posts', 'athis-novo', 'athis_form_tela', 'dashicons-plus-alt', 3 );
+	add_menu_page( 'Novo conteúdo ATHIS', 'ATHIS - Novo conteúdo', 'edit_posts', 'athis-novo', 'athis_form_tela', 'dashicons-plus-alt', 3 );
 } );
 
 /* ---------------- Tela ---------------- */
